@@ -12,6 +12,12 @@ export interface WireOrder {
   notes: Record<string, unknown> | [];
   created_at: number;
   payments?: number;
+  /** Which emulated gateway owns the order. */
+  gateway?: string;
+  /** Chaos preset on the order, if any. */
+  chaos?: string | null;
+  /** The merchant's own order reference (receipt / merchantOrderId / txnid). */
+  reference?: string | null;
 }
 
 export interface WirePayment {
@@ -32,6 +38,30 @@ export interface WirePayment {
   error_description: string | null;
   error_reason: string | null;
   created_at: number;
+  gateway?: string;
+  provider?: string | null;
+  upi_flow?: string | null;
+  emi_months?: number | null;
+}
+
+export interface GatewayInfo {
+  id: string;
+  label: string;
+  basePath: string;
+  orders: number;
+  payments: number;
+}
+
+export interface ChaosPreset {
+  id: string;
+  label: string;
+  effect: string;
+}
+
+export interface Odds {
+  success: number;
+  pending: number;
+  failure: number;
 }
 
 export interface WireRefund {
@@ -94,6 +124,7 @@ export interface WebhookTarget {
   secret: string;
   events: string[] | null;
   enabled?: boolean;
+  gateway?: string;
 }
 
 export interface Faults {

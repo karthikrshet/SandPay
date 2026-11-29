@@ -20,6 +20,22 @@ export function Badge({ status }: { status: string }) {
   return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${TONES[STATUS_TONE[status] ?? 'neutral']}`}>{status}</span>;
 }
 
+const GATEWAY_STYLES: Record<string, string> = {
+  razorpay: 'bg-gw-razorpay/10 text-gw-razorpay',
+  phonepe: 'bg-gw-phonepe/10 text-gw-phonepe',
+  cashfree: 'bg-gw-cashfree/10 text-gw-cashfree',
+  payu: 'bg-gw-payu/10 text-gw-payu',
+  paytm: 'bg-gw-paytm/10 text-gw-paytm',
+};
+
+export const GATEWAY_NAMES: Record<string, string> = { razorpay: 'Razorpay', phonepe: 'PhonePe', cashfree: 'Cashfree', payu: 'PayU', paytm: 'Paytm' };
+
+/** A coloured chip naming the emulated gateway. */
+export function GatewayBadge({ gateway }: { gateway: string | undefined }) {
+  const id = gateway ?? 'razorpay';
+  return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${GATEWAY_STYLES[id] ?? 'bg-slate-100 text-slate-700'}`}>{GATEWAY_NAMES[id] ?? id}</span>;
+}
+
 export function formatMoney(amount: number, currency = 'INR'): string {
   try {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency }).format(amount / 100);
