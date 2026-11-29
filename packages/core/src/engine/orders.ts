@@ -12,6 +12,8 @@ export interface CreateOrderInput {
   autoCapture?: boolean | null;
   /** The emulated gateway creating the order; Razorpay when omitted. */
   gateway?: Gateway;
+  /** Provider-only fields (see Order.meta). */
+  meta?: Record<string, string>;
 }
 
 export const amountDue = (order: Order): Paise => order.amount - order.amountPaid;
@@ -48,6 +50,7 @@ export function createOrderOps(ctx: EngineContext) {
         partialPayment: input.partialPayment ?? false,
         autoCapture: input.autoCapture ?? null,
         ...(input.gateway && input.gateway !== 'razorpay' && { gateway: input.gateway }),
+        ...(input.meta && Object.keys(input.meta).length > 0 && { meta: { ...input.meta } }),
         createdAt: ctx.now(),
       };
       ctx.emit('order.created', { order });
@@ -68,6 +71,20 @@ export function createOrderOps(ctx: EngineContext) {
     /** Newest first, like the gateway's list endpoints. */
     listOrders(): Order[] {
       return [...ctx.state.orders.values()].reverse();
+    },
+
+    /** Merges provider-only fields into an order; an empty string removes a key. */
+    updateOrderMeta(id: string, patch: Record<string, string>): Order {
+      const current = getOrder(id);
+      const meta: Record<string, string> = { ...current.meta };
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === '') delete meta[key];
+        else meta[key] = value;
+      }
+      const order: Order = { ...current, meta };
+      if (Object.keys(meta).length === 0) delete order.meta;
+      ctx.emit('order.updated', { order });
+      return order;
     },
 
     updateOrderNotes(id: string, notes: Notes): Order {

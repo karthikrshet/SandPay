@@ -63,3 +63,20 @@ describe('gateways and merchant references', () => {
     expect(engine.findOrderByReference('paytm', 'MO-1')).toBeUndefined();
   });
 });
+
+describe('order meta', () => {
+  it('stores provider-only fields and merges updates', () => {
+    const { orders } = setup();
+    const order = orders.createOrder({ amount: 100, gateway: 'payu', meta: { surl: 'http://localhost:3000/ok' } });
+    expect(order.meta).toEqual({ surl: 'http://localhost:3000/ok' });
+    const updated = orders.updateOrderMeta(order.id, { chaos: 'pending' });
+    expect(updated.meta).toEqual({ surl: 'http://localhost:3000/ok', chaos: 'pending' });
+  });
+
+  it('removes keys set to an empty string and drops an empty meta', () => {
+    const { orders } = setup();
+    const order = orders.createOrder({ amount: 100, meta: { chaos: 'pending' } });
+    expect(orders.updateOrderMeta(order.id, { chaos: '' })).not.toHaveProperty('meta');
+    expect(orders.createOrder({ amount: 100, meta: {} })).not.toHaveProperty('meta');
+  });
+});
