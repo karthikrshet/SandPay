@@ -305,6 +305,24 @@ importers:
       '@sandpay/dashboard':
         specifier: workspace:*
         version: link:../dashboard
+      '@sandpay/gateway-kit':
+        specifier: workspace:*
+        version: link:../gateway-kit
+      '@sandpay/hosted':
+        specifier: workspace:*
+        version: link:../hosted
+      '@sandpay/provider-cashfree':
+        specifier: workspace:*
+        version: link:../provider-cashfree
+      '@sandpay/provider-paytm':
+        specifier: workspace:*
+        version: link:../provider-paytm
+      '@sandpay/provider-payu':
+        specifier: workspace:*
+        version: link:../provider-payu
+      '@sandpay/provider-phonepe':
+        specifier: workspace:*
+        version: link:../provider-phonepe
       '@sandpay/provider-razorpay':
         specifier: workspace:*
         version: link:../provider-razorpay
