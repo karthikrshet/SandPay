@@ -2,14 +2,14 @@
 
 /* SandPay's own palette (docs/PLAN.md "Design system"). Never Razorpay's colours. */
 @theme {
-  --color-lp-primary: #2563EB;
-  --color-lp-primary-hover: #1D4ED8;
-  --color-lp-accent: #F59E0B;
-  --color-lp-ink: #0F172A;
-  --color-lp-muted: #64748B;
-  --color-lp-surface: #FFFFFF;
-  --color-lp-canvas: #F8FAFC;
-  --color-lp-border: #E2E8F0;
+  --color-sp-primary: #2563EB;
+  --color-sp-primary-hover: #1D4ED8;
+  --color-sp-accent: #F59E0B;
+  --color-sp-ink: #0F172A;
+  --color-sp-muted: #64748B;
+  --color-sp-surface: #FFFFFF;
+  --color-sp-canvas: #F8FAFC;
+  --color-sp-border: #E2E8F0;
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -17,4 +17,4 @@
 /* Light only: a clean white interface. */
 :root { color-scheme: light; }
 html { font-size: 14px; }
-body { @apply bg-white text-lp-ink font-sans antialiased; }
+body { @apply bg-white text-sp-ink font-sans antialiased; }

@@ -97,10 +97,10 @@ export function App() {
   return (
     <LiveContext.Provider value={live}>
       <div className="min-h-screen">
-        <header className="border-b border-lp-border bg-lp-surface">
+        <header className="border-b border-sp-border bg-sp-surface">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
             <Link to="/" className="inline-flex items-center gap-2 text-lg font-bold">
-              <span className="h-3.5 w-3.5 rounded-full bg-lp-accent" aria-hidden="true" />
+              <span className="h-3.5 w-3.5 rounded-full bg-sp-accent" aria-hidden="true" />
               SandPay
             </Link>
             <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">TEST MODE · no real money</span>
@@ -108,7 +108,7 @@ export function App() {
               {NAV.map((item) => {
                 const active = item.to === '/' ? path === '/' : path.startsWith(item.to);
                 return (
-                  <Link key={item.to} to={item.to} ariaCurrent={active} className={`rounded-md px-3 py-1.5 ${active ? 'bg-lp-canvas font-semibold text-lp-primary' : 'text-lp-muted hover:text-lp-ink'}`}>
+                  <Link key={item.to} to={item.to} ariaCurrent={active} className={`rounded-md px-3 py-1.5 ${active ? 'bg-sp-canvas font-semibold text-sp-primary' : 'text-sp-muted hover:text-sp-ink'}`}>
                     {item.label}
                   </Link>
                 );
@@ -121,7 +121,7 @@ export function App() {
           {error && <ErrorBox message={error} />}
           {session ? route(path, session) : !error && <Empty>Loading…</Empty>}
         </main>
-        <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-lp-muted">SandPay is an independent open-source test tool, not affiliated with or endorsed by Razorpay.</footer>
+        <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-sp-muted">SandPay is an independent open-source test tool, not affiliated with or endorsed by Razorpay.</footer>
       </div>
     </LiveContext.Provider>
   );

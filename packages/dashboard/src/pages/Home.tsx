@@ -64,21 +64,21 @@ export function Home({ session }: { session: Session }) {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card title="Server">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-          <dt className="text-lp-muted">API base URL</dt>
+          <dt className="text-sp-muted">API base URL</dt>
           <dd>
             <Id value={origin} />
           </dd>
-          <dt className="text-lp-muted">Account</dt>
+          <dt className="text-sp-muted">Account</dt>
           <dd>
             <Id value={session.accountId} />
           </dd>
-          <dt className="text-lp-muted">Auto-capture</dt>
+          <dt className="text-sp-muted">Auto-capture</dt>
           <dd>{session.autoCapture ? 'on' : 'off'}</dd>
-          <dt className="text-lp-muted">Events recorded</dt>
+          <dt className="text-sp-muted">Events recorded</dt>
           <dd>{session.eventCount}</dd>
         </dl>
       </Card>
-      <Card title="Test keys" actions={<button type="button" className="text-sm text-lp-primary underline" onClick={() => setReveal((r) => !r)}>{reveal ? 'Hide secrets' : 'Show secrets'}</button>}>
+      <Card title="Test keys" actions={<button type="button" className="text-sm text-sp-primary underline" onClick={() => setReveal((r) => !r)}>{reveal ? 'Hide secrets' : 'Show secrets'}</button>}>
         <ul className="space-y-3">
           {session.keys.map((k) => (
             <li key={k.keyId} className="grid gap-1">
@@ -90,7 +90,7 @@ export function Home({ session }: { session: Session }) {
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-lp-muted">These keys only work against SandPay. SandPay refuses live keys.</p>
+        <p className="mt-3 text-xs text-sp-muted">These keys only work against SandPay. SandPay refuses live keys.</p>
       </Card>
       <div className="lg:col-span-2">
         <Card title="Connect your app" actions={<CopyButton value={code} label="Copy snippet" />}>
@@ -102,13 +102,13 @@ export function Home({ session }: { session: Session }) {
                 role="tab"
                 aria-selected={lang === l.id}
                 onClick={() => setLang(l.id)}
-                className={`rounded-md px-3 py-1 text-sm ${lang === l.id ? 'bg-lp-primary text-white' : 'text-lp-muted hover:text-lp-ink'}`}
+                className={`rounded-md px-3 py-1 text-sm ${lang === l.id ? 'bg-sp-primary text-white' : 'text-sp-muted hover:text-sp-ink'}`}
               >
                 {l.label}
               </button>
             ))}
           </div>
-          <pre role="tabpanel" className="overflow-x-auto rounded-md bg-lp-canvas p-3 font-mono text-xs leading-relaxed">
+          <pre role="tabpanel" className="overflow-x-auto rounded-md bg-sp-canvas p-3 font-mono text-xs leading-relaxed">
             {code}
           </pre>
         </Card>

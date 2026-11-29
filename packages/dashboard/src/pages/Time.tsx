@@ -31,16 +31,16 @@ export function TimePage() {
       {data && (
         <dl className="mb-4 grid gap-2 sm:grid-cols-2">
           <div>
-            <dt className="text-xs text-lp-muted">Now (emulator)</dt>
+            <dt className="text-xs text-sp-muted">Now (emulator)</dt>
             <dd className="text-lg font-semibold">{formatTime(data.now)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-lp-muted">Ahead of real time</dt>
+            <dt className="text-xs text-sp-muted">Ahead of real time</dt>
             <dd>{(data.offsetMs / 3_600_000).toFixed(1)} h</dd>
           </div>
         </dl>
       )}
-      <p className="mb-3 text-lp-muted">Fast-forward to process pending refunds now; settlements and subscription renewals use the same clock.</p>
+      <p className="mb-3 text-sp-muted">Fast-forward to process pending refunds now; settlements and subscription renewals use the same clock.</p>
       <div className="mb-3 flex flex-wrap gap-2">
         {STEPS.map((step) => (
           <Button key={step} onClick={() => advance(step)}>
@@ -50,8 +50,8 @@ export function TimePage() {
       </div>
       <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
         <label className="grid gap-1">
-          <span className="text-xs text-lp-muted">Custom (e.g. 2h, 1d12h, 1w)</span>
-          <input value={custom} onChange={(e) => setCustom(e.target.value)} className="rounded-md border border-lp-border bg-lp-surface px-3 py-1.5" />
+          <span className="text-xs text-sp-muted">Custom (e.g. 2h, 1d12h, 1w)</span>
+          <input value={custom} onChange={(e) => setCustom(e.target.value)} className="rounded-md border border-sp-border bg-sp-surface px-3 py-1.5" />
         </label>
         <Button type="submit" variant="primary">
           Fast-forward

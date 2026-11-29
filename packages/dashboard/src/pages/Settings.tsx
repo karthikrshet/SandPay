@@ -33,15 +33,15 @@ function TargetsEditor() {
     <Card title="Webhook targets" actions={<Button onClick={() => setDrafts((d) => [...d, { url: 'http://127.0.0.1:3000/webhooks', secret: 'sandpay_webhook_secret', events: [], enabled: true }])}>Add target</Button>}>
       <div className="grid gap-4">
         {drafts.map((draft, index) => (
-          <fieldset key={index} className="grid gap-2 rounded-md border border-lp-border p-3">
-            <legend className="px-1 text-xs text-lp-muted">Target {index + 1}</legend>
+          <fieldset key={index} className="grid gap-2 rounded-md border border-sp-border p-3">
+            <legend className="px-1 text-xs text-sp-muted">Target {index + 1}</legend>
             <label className="grid gap-1">
-              <span className="text-xs text-lp-muted">URL</span>
-              <input value={draft.url} onChange={(e) => update(index, { url: e.target.value })} className="rounded-md border border-lp-border bg-lp-surface px-3 py-1.5 font-mono" />
+              <span className="text-xs text-sp-muted">URL</span>
+              <input value={draft.url} onChange={(e) => update(index, { url: e.target.value })} className="rounded-md border border-sp-border bg-sp-surface px-3 py-1.5 font-mono" />
             </label>
             <label className="grid gap-1">
-              <span className="text-xs text-lp-muted">Secret (used for X-Razorpay-Signature)</span>
-              <input value={draft.secret} onChange={(e) => update(index, { secret: e.target.value })} className="rounded-md border border-lp-border bg-lp-surface px-3 py-1.5 font-mono" />
+              <span className="text-xs text-sp-muted">Secret (used for X-Razorpay-Signature)</span>
+              <input value={draft.secret} onChange={(e) => update(index, { secret: e.target.value })} className="rounded-md border border-sp-border bg-sp-surface px-3 py-1.5 font-mono" />
             </label>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {data?.events.map((name) => (
@@ -55,7 +55,7 @@ function TargetsEditor() {
                 </label>
               ))}
             </div>
-            <p className="text-xs text-lp-muted">No events ticked means all events.</p>
+            <p className="text-xs text-sp-muted">No events ticked means all events.</p>
             <div className="flex gap-3">
               <label className="inline-flex items-center gap-1 text-sm">
                 <input type="checkbox" checked={draft.enabled} onChange={(e) => update(index, { enabled: e.target.checked })} /> Enabled
@@ -104,9 +104,9 @@ function FaultsEditor() {
               step={f.step}
               value={draft[f.key]}
               onChange={(e) => setDraft({ ...draft, [f.key]: Number(e.target.value) })}
-              className="rounded-md border border-lp-border bg-lp-surface px-3 py-1.5"
+              className="rounded-md border border-sp-border bg-sp-surface px-3 py-1.5"
             />
-            <span className="text-xs text-lp-muted">{f.help}</span>
+            <span className="text-xs text-sp-muted">{f.help}</span>
           </label>
         ))}
       </div>
@@ -139,7 +139,7 @@ function ApiFaultsEditor() {
   const save = () => api('/api-faults', { method: 'PUT', body: draft }).then(reload, (e: unknown) => setError(String(e)));
   return (
     <Card title="API failure injection">
-      <p className="mb-3 text-sm text-lp-muted">Faulted requests are answered before anything changes, so your client can always retry them safely.</p>
+      <p className="mb-3 text-sm text-sp-muted">Faulted requests are answered before anything changes, so your client can always retry them safely.</p>
       <div className="grid gap-3 sm:grid-cols-3">
         {API_FAULT_FIELDS.map((f) => (
           <label key={f.key} className="grid gap-1">
@@ -151,9 +151,9 @@ function ApiFaultsEditor() {
               step={f.step}
               value={draft[f.key]}
               onChange={(e) => setDraft({ ...draft, [f.key]: Number(e.target.value) })}
-              className="rounded-md border border-lp-border bg-lp-surface px-3 py-1.5"
+              className="rounded-md border border-sp-border bg-sp-surface px-3 py-1.5"
             />
-            <span className="text-xs text-lp-muted">{f.help}</span>
+            <span className="text-xs text-sp-muted">{f.help}</span>
           </label>
         ))}
       </div>
@@ -170,12 +170,12 @@ function ResetCard() {
   const [done, setDone] = useState(false);
   return (
     <Card title="Reset data">
-      <p className="mb-3 text-lp-muted">Deletes every order, payment, refund, event and webhook delivery in this SandPay. Settings stay.</p>
+      <p className="mb-3 text-sp-muted">Deletes every order, payment, refund, event and webhook delivery in this SandPay. Settings stay.</p>
       <p className="mb-3 text-sm">
-        <a className="text-lp-primary underline" href="/_sandpay/api/events.jsonl" download>
+        <a className="text-sp-primary underline" href="/_sandpay/api/events.jsonl" download>
           Download this session (JSONL)
         </a>{' '}
-        <span className="text-lp-muted">to replay its webhooks later with sandpay replay.</span>
+        <span className="text-sp-muted">to replay its webhooks later with sandpay replay.</span>
       </p>
       {confirming ? (
         <div className="flex gap-2">

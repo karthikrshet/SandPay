@@ -78,7 +78,7 @@ export function LinksPage() {
             {links.data.items.map((l) => (
               <tr key={l.id}>
                 <td className="px-3 py-2">
-                  <a className="font-mono text-lp-primary hover:underline" href={l.short_url} target="_blank" rel="noreferrer">
+                  <a className="font-mono text-sp-primary hover:underline" href={l.short_url} target="_blank" rel="noreferrer">
                     {l.id}
                   </a>
                 </td>
@@ -88,7 +88,7 @@ export function LinksPage() {
                 <td className="px-3 py-2">
                   <Badge status={l.status} />
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 text-lp-muted">{l.expire_by ? formatTime(l.expire_by) : 'never'}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-sp-muted">{l.expire_by ? formatTime(l.expire_by) : 'never'}</td>
                 <td className="px-3 py-2">
                   {(l.status === 'created' || l.status === 'partially_paid') && (
                     <Button variant="danger" onClick={() => run(`/payment-links/${l.id}/cancel`)}>
@@ -111,7 +111,7 @@ export function LinksPage() {
                 <td className="px-3 py-2">{c.name ?? '—'}</td>
                 <td className="px-3 py-2">{c.email ?? '—'}</td>
                 <td className="px-3 py-2">{c.contact ?? '—'}</td>
-                <td className="whitespace-nowrap px-3 py-2 text-lp-muted">{formatTime(c.created_at)}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-sp-muted">{formatTime(c.created_at)}</td>
               </tr>
             ))}
           </Table>
@@ -137,7 +137,7 @@ export function SubscriptionsPage() {
             return (
               <tr key={s.id}>
                 <td className="px-3 py-2">
-                  <a className="font-mono text-lp-primary hover:underline" href={s.short_url} target="_blank" rel="noreferrer">
+                  <a className="font-mono text-sp-primary hover:underline" href={s.short_url} target="_blank" rel="noreferrer">
                     {s.id}
                   </a>
                 </td>
@@ -148,7 +148,7 @@ export function SubscriptionsPage() {
                 <td className="px-3 py-2">
                   {s.paid_count} / {s.total_count}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 text-lp-muted">{s.charge_at ? formatTime(s.charge_at) : '—'}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-sp-muted">{s.charge_at ? formatTime(s.charge_at) : '—'}</td>
                 <td className="px-3 py-2">
                   {!['cancelled', 'completed'].includes(s.status) && (
                     <Button variant="danger" onClick={() => action.run(`/subscriptions/${s.id}/cancel`)}>
@@ -161,7 +161,7 @@ export function SubscriptionsPage() {
           })}
         </Table>
       )}
-      <p className="mt-3 text-sm text-lp-muted">Renewals run on the emulator clock: use the Time screen to fast-forward through billing cycles.</p>
+      <p className="mt-3 text-sm text-sp-muted">Renewals run on the emulator clock: use the Time screen to fast-forward through billing cycles.</p>
     </Card>
   );
 }
@@ -182,10 +182,10 @@ export function SettlementsPage() {
               <td className="whitespace-nowrap px-3 py-2">{formatMoney(s.fees)}</td>
               <td className="whitespace-nowrap px-3 py-2">{formatMoney(s.tax)}</td>
               <td className="px-3 py-2 font-mono">{s.utr}</td>
-              <td className="px-3 py-2 text-sm text-lp-muted">
+              <td className="px-3 py-2 text-sm text-sp-muted">
                 {s.payment_ids.length} payments, {s.refund_ids.length} refunds, {s.dispute_ids.length} disputes
               </td>
-              <td className="whitespace-nowrap px-3 py-2 text-lp-muted">{formatTime(s.created_at)}</td>
+              <td className="whitespace-nowrap px-3 py-2 text-sp-muted">{formatTime(s.created_at)}</td>
             </tr>
           ))}
         </Table>

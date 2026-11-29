@@ -36,7 +36,7 @@ export function CopyButton({ value, label = 'Copy' }: { value: string; label?: s
   return (
     <button
       type="button"
-      className="rounded border border-lp-border px-1.5 py-0.5 text-xs text-lp-muted hover:text-lp-ink"
+      className="rounded border border-sp-border px-1.5 py-0.5 text-xs text-sp-muted hover:text-sp-ink"
       onClick={() => void navigator.clipboard?.writeText(value).then(() => setCopied(true))}
       aria-label={`${label}: ${value}`}
     >
@@ -56,18 +56,18 @@ export function Id({ value }: { value: string }) {
 
 export function Button({ variant = 'secondary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }) {
   const styles = {
-    primary: 'bg-lp-primary text-white hover:bg-lp-primary-hover border-transparent',
-    secondary: 'bg-lp-surface text-lp-ink hover:border-lp-primary border-lp-border',
-    danger: 'bg-lp-surface text-red-700 hover:border-red-500 border-lp-border',
+    primary: 'bg-sp-primary text-white hover:bg-sp-primary-hover border-transparent',
+    secondary: 'bg-sp-surface text-sp-ink hover:border-sp-primary border-sp-border',
+    danger: 'bg-sp-surface text-red-700 hover:border-red-500 border-sp-border',
   }[variant];
   return <button type="button" className={`rounded-md border px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${styles} ${className}`} {...props} />;
 }
 
 export function Card({ title, actions, children }: { title?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-lp-border bg-lp-surface">
+    <section className="rounded-lg border border-sp-border bg-sp-surface">
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-lp-border px-4 py-3">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-sp-border px-4 py-3">
           <h2 className="text-base font-semibold">{title}</h2>
           <div className="flex flex-wrap gap-2">{actions}</div>
         </header>
@@ -78,7 +78,7 @@ export function Card({ title, actions, children }: { title?: ReactNode; actions?
 }
 
 export function JsonView({ value }: { value: unknown }) {
-  return <pre className="max-h-96 overflow-auto rounded-md bg-lp-canvas p-3 font-mono text-xs leading-relaxed">{JSON.stringify(value, null, 2)}</pre>;
+  return <pre className="max-h-96 overflow-auto rounded-md bg-sp-canvas p-3 font-mono text-xs leading-relaxed">{JSON.stringify(value, null, 2)}</pre>;
 }
 
 export function ErrorBox({ message }: { message: string }) {
@@ -90,20 +90,20 @@ export function ErrorBox({ message }: { message: string }) {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-6 text-center text-lp-muted">{children}</p>;
+  return <p className="py-6 text-center text-sp-muted">{children}</p>;
 }
 
 export function Timeline({ events }: { events: SandPayEvent[] }) {
   if (events.length === 0) return <Empty>No events yet.</Empty>;
   return (
-    <ol className="space-y-2 border-l-2 border-lp-border pl-4">
+    <ol className="space-y-2 border-l-2 border-sp-border pl-4">
       {events.map((event) => (
         <li key={event.id} className="relative">
-          <span className="absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full bg-lp-accent" aria-hidden="true" />
+          <span className="absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full bg-sp-accent" aria-hidden="true" />
           <div className="flex flex-wrap items-baseline gap-x-3">
             <code className="font-mono text-sm font-semibold">{event.type}</code>
-            <span className="text-xs text-lp-muted">{formatMs(event.at)}</span>
-            <span className="font-mono text-xs text-lp-muted">#{event.seq}</span>
+            <span className="text-xs text-sp-muted">{formatMs(event.at)}</span>
+            <span className="font-mono text-xs text-sp-muted">#{event.seq}</span>
           </div>
         </li>
       ))}
@@ -115,7 +115,7 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase tracking-wide text-lp-muted">
+        <thead className="text-xs uppercase tracking-wide text-sp-muted">
           <tr>
             {head.map((h, index) => (
               <th key={h || `actions-${index}`} scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">
@@ -124,7 +124,7 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-lp-border">{children}</tbody>
+        <tbody className="divide-y divide-sp-border">{children}</tbody>
       </table>
     </div>
   );

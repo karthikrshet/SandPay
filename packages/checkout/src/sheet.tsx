@@ -151,7 +151,7 @@ export function Sheet({ options, api, onSuccess, onFailure, onDismiss }: SheetPr
             </div>
           )}
           {scenarios.map((scenario, index) => (
-            <button key={scenario.id} type="button" class={`lp-scenario${index === 0 ? ' lp-primary' : ''}`} disabled={busy} onClick={() => void pay(scenario)}>
+            <button key={scenario.id} type="button" class={`lp-scenario${index === 0 ? ' sp-primary' : ''}`} disabled={busy} onClick={() => void pay(scenario)}>
               <span class="lp-label">{scenario.label}</span>
               <span class="lp-effect">{scenario.effect}</span>
             </button>

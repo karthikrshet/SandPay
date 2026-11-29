@@ -15,28 +15,28 @@ function parseBody(body: string): unknown {
 function DeliveryDetail({ delivery, onAction }: { delivery: Delivery; onAction: (path: string) => void }) {
   const last = delivery.attempts.at(-1);
   return (
-    <div className="grid gap-3 bg-lp-canvas p-3">
+    <div className="grid gap-3 bg-sp-canvas p-3">
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => onAction(`/webhooks/deliveries/${delivery.id}/replay`)}>Replay now</Button>
         <Button onClick={() => onAction(`/webhooks/deliveries/${delivery.id}/send-twice`)}>Send twice</Button>
         <Button onClick={() => onAction(`/webhooks/deliveries/${delivery.id}/replay-unsigned`)}>Send without signature</Button>
       </div>
-      <p className="text-xs text-lp-muted">
+      <p className="text-xs text-sp-muted">
         Replaying an older delivery sends it after newer ones, which is how out-of-order delivery looks to your app. All replays keep the same event id.
       </p>
       <div className="grid gap-3 lg:grid-cols-2">
         <div>
-          <h3 className="mb-1 text-xs font-semibold uppercase text-lp-muted">Request body</h3>
+          <h3 className="mb-1 text-xs font-semibold uppercase text-sp-muted">Request body</h3>
           <JsonView value={parseBody(delivery.body)} />
         </div>
         <div>
-          <h3 className="mb-1 text-xs font-semibold uppercase text-lp-muted">Attempts</h3>
+          <h3 className="mb-1 text-xs font-semibold uppercase text-sp-muted">Attempts</h3>
           {delivery.attempts.length === 0 ? (
             <Empty>Not sent yet{delivery.nextAttemptAt ? ` — due ${formatMs(delivery.nextAttemptAt)}` : ''}.</Empty>
           ) : (
             <ol className="space-y-2 text-xs">
               {delivery.attempts.map((attempt, index) => (
-                <li key={attempt.at + index} className="rounded border border-lp-border bg-lp-surface p-2">
+                <li key={attempt.at + index} className="rounded border border-sp-border bg-sp-surface p-2">
                   <div className="font-semibold">
                     #{index + 1} · {formatMs(attempt.at)} · {attempt.statusCode ?? 'no response'}
                     {attempt.latencyMs !== null && ` · ${attempt.latencyMs} ms`}
@@ -49,7 +49,7 @@ function DeliveryDetail({ delivery, onAction }: { delivery: Delivery; onAction: 
           )}
           {last && (
             <>
-              <h3 className="mb-1 mt-3 text-xs font-semibold uppercase text-lp-muted">Last request headers</h3>
+              <h3 className="mb-1 mt-3 text-xs font-semibold uppercase text-sp-muted">Last request headers</h3>
               <JsonView value={last.requestHeaders} />
             </>
           )}
@@ -72,13 +72,13 @@ export function WebhooksPage() {
 
   return (
     <div className="grid gap-4">
-      <Card title="Targets" actions={<Link to="/settings" className="text-sm text-lp-primary underline">Edit in settings</Link>}>
+      <Card title="Targets" actions={<Link to="/settings" className="text-sm text-sp-primary underline">Edit in settings</Link>}>
         {targets.data?.items.length === 0 && <Empty>No webhook targets. Start with --webhook http://127.0.0.1:3000/webhooks or add one in Settings.</Empty>}
         <ul className="space-y-1">
           {targets.data?.items.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center gap-2">
               <code className="font-mono">{t.url}</code>
-              <span className="text-xs text-lp-muted">{t.events?.length ? t.events.join(', ') : 'all events'}</span>
+              <span className="text-xs text-sp-muted">{t.events?.length ? t.events.join(', ') : 'all events'}</span>
               {t.enabled === false && <Badge status="disabled" />}
             </li>
           ))}
@@ -95,9 +95,9 @@ export function WebhooksPage() {
               const expanded = open === d.id;
               return (
                 <Fragment key={d.id}>
-                  <tr className="hover:bg-lp-canvas">
+                  <tr className="hover:bg-sp-canvas">
                     <td className="px-3 py-2">
-                      <button type="button" aria-expanded={expanded} className="font-mono text-lp-primary hover:underline" onClick={() => setOpen(expanded ? null : d.id)}>
+                      <button type="button" aria-expanded={expanded} className="font-mono text-sp-primary hover:underline" onClick={() => setOpen(expanded ? null : d.id)}>
                         {d.event}
                       </button>
                     </td>
@@ -107,8 +107,8 @@ export function WebhooksPage() {
                     <td className="px-3 py-2">{last?.statusCode ?? '—'}</td>
                     <td className="px-3 py-2">{last?.latencyMs != null ? `${last.latencyMs} ms` : '—'}</td>
                     <td className="px-3 py-2">{d.attempts.length}</td>
-                    <td className="px-3 py-2 text-xs text-lp-muted">{d.notes.join(', ') || '—'}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-lp-muted">{formatMs(d.createdAt)}</td>
+                    <td className="px-3 py-2 text-xs text-sp-muted">{d.notes.join(', ') || '—'}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-sp-muted">{formatMs(d.createdAt)}</td>
                   </tr>
                   {expanded && (
                     <tr>

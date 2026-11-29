@@ -47,7 +47,7 @@ function DisputesCard({ payment, disputes, onChange }: { payment: WirePayment; d
               <td className="px-3 py-2">
                 <Badge status={d.status} />
               </td>
-              <td className="whitespace-nowrap px-3 py-2 text-lp-muted">{formatTime(d.respond_by)}</td>
+              <td className="whitespace-nowrap px-3 py-2 text-sp-muted">{formatTime(d.respond_by)}</td>
               <td className="space-x-2 whitespace-nowrap px-3 py-2">
                 {d.status === 'open' && (
                   <>
@@ -84,26 +84,26 @@ export function PaymentDetail({ id }: { id: string }) {
       <Card title={<Id value={payment.id} />} actions={<Badge status={payment.status} />}>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div>
-            <dt className="text-xs text-lp-muted">Amount</dt>
+            <dt className="text-xs text-sp-muted">Amount</dt>
             <dd className="text-lg font-semibold">{formatMoney(payment.amount, payment.currency)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-lp-muted">Method</dt>
+            <dt className="text-xs text-sp-muted">Method</dt>
             <dd>{payment.method}</dd>
           </div>
           <div>
-            <dt className="text-xs text-lp-muted">Fee (incl. tax)</dt>
+            <dt className="text-xs text-sp-muted">Fee (incl. tax)</dt>
             <dd>{payment.fee === null ? '—' : formatMoney(payment.fee, payment.currency)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-lp-muted">Created</dt>
+            <dt className="text-xs text-sp-muted">Created</dt>
             <dd>{formatTime(payment.created_at)}</dd>
           </div>
           {payment.order_id && (
             <div className="col-span-2">
-              <dt className="text-xs text-lp-muted">Order</dt>
+              <dt className="text-xs text-sp-muted">Order</dt>
               <dd>
-                <Link to={`/orders/${payment.order_id}`} className="font-mono text-lp-primary hover:underline">
+                <Link to={`/orders/${payment.order_id}`} className="font-mono text-sp-primary hover:underline">
                   {payment.order_id}
                 </Link>
               </dd>
@@ -111,7 +111,7 @@ export function PaymentDetail({ id }: { id: string }) {
           )}
           {payment.error_code && (
             <div className="col-span-2">
-              <dt className="text-xs text-lp-muted">Error</dt>
+              <dt className="text-xs text-sp-muted">Error</dt>
               <dd>
                 <code className="font-mono">{payment.error_code}</code> · {payment.error_reason} — {payment.error_description}
               </dd>

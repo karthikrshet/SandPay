@@ -13,7 +13,7 @@ export function SearchBox({ value, onChange, label }: { value: string; onChange:
         value={value}
         placeholder={label}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-md border border-lp-border bg-lp-surface px-3 py-1.5 sm:w-72"
+        className="w-full rounded-md border border-sp-border bg-sp-surface px-3 py-1.5 sm:w-72"
       />
     </label>
   );
@@ -30,9 +30,9 @@ export function OrdersPage() {
       {data && data.items.length > 0 && (
         <Table head={['Order', 'Amount', 'Status', 'Attempts', 'Receipt', 'Created']}>
           {data.items.map((o) => (
-            <tr key={o.id} className="hover:bg-lp-canvas">
+            <tr key={o.id} className="hover:bg-sp-canvas">
               <td className="px-3 py-2">
-                <Link to={`/orders/${o.id}`} className="font-mono text-lp-primary underline-offset-2 hover:underline">
+                <Link to={`/orders/${o.id}`} className="font-mono text-sp-primary underline-offset-2 hover:underline">
                   {o.id}
                 </Link>
               </td>
@@ -42,7 +42,7 @@ export function OrdersPage() {
               </td>
               <td className="px-3 py-2">{o.attempts}</td>
               <td className="px-3 py-2">{o.receipt ?? '—'}</td>
-              <td className="whitespace-nowrap px-3 py-2 text-lp-muted">{formatTime(o.created_at)}</td>
+              <td className="whitespace-nowrap px-3 py-2 text-sp-muted">{formatTime(o.created_at)}</td>
             </tr>
           ))}
         </Table>
@@ -55,9 +55,9 @@ export function PaymentRow({ payment, onChange }: { payment: WirePayment; onChan
   const [error, setError] = useState<string | null>(null);
   const capture = () => api(`/payments/${payment.id}/capture`, { method: 'POST' }).then(onChange, (e: unknown) => setError(String(e)));
   return (
-    <tr className="hover:bg-lp-canvas">
+    <tr className="hover:bg-sp-canvas">
       <td className="px-3 py-2">
-        <Link to={`/payments/${payment.id}`} className="font-mono text-lp-primary hover:underline">
+        <Link to={`/payments/${payment.id}`} className="font-mono text-sp-primary hover:underline">
           {payment.id}
         </Link>
       </td>
@@ -65,7 +65,7 @@ export function PaymentRow({ payment, onChange }: { payment: WirePayment; onChan
       <td className="whitespace-nowrap px-3 py-2">{formatMoney(payment.amount, payment.currency)}</td>
       <td className="px-3 py-2">
         <Badge status={payment.status} />
-        {payment.error_reason && <span className="ml-2 text-xs text-lp-muted">{payment.error_reason}</span>}
+        {payment.error_reason && <span className="ml-2 text-xs text-sp-muted">{payment.error_reason}</span>}
       </td>
       <td className="px-3 py-2">
         {payment.status === 'authorized' && (
@@ -118,19 +118,19 @@ export function OrderDetail({ id }: { id: string }) {
       <Card title={<Id value={order.id} />} actions={<Badge status={order.status} />}>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div>
-            <dt className="text-xs text-lp-muted">Amount</dt>
+            <dt className="text-xs text-sp-muted">Amount</dt>
             <dd className="text-lg font-semibold">{formatMoney(order.amount, order.currency)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-lp-muted">Paid</dt>
+            <dt className="text-xs text-sp-muted">Paid</dt>
             <dd>{formatMoney(order.amount_paid, order.currency)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-lp-muted">Due</dt>
+            <dt className="text-xs text-sp-muted">Due</dt>
             <dd>{formatMoney(order.amount_due, order.currency)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-lp-muted">Attempts</dt>
+            <dt className="text-xs text-sp-muted">Attempts</dt>
             <dd>{order.attempts}</dd>
           </div>
         </dl>
