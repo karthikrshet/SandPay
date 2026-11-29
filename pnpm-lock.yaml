@@ -20,12 +20,12 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.13.0(jiti@2.7.0))
-      '@sandpay/server':
-        specifier: workspace:*
-        version: link:packages/server
       '@playwright/test':
         specifier: ^1.64.1
         version: 1.64.1
+      '@sandpay/server':
+        specifier: workspace:*
+        version: link:packages/server
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5
@@ -146,6 +146,16 @@ importers:
       vite:
         specifier: ^8.3.4
         version: 8.3.4(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+
+  packages/gateway-kit:
+    dependencies:
+      '@sandpay/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      fast-check:
+        specifier: ^4.10.2
+        version: 4.10.2
 
   packages/provider-razorpay:
     dependencies:

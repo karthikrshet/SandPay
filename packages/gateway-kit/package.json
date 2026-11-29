@@ -1,0 +1,16 @@
+{
+  "name": "@sandpay/gateway-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared helpers for SandPay gateway providers: hashing, rupee amounts, test outcomes, chaos presets and hosted-page HTML.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@sandpay/core": "workspace:*"
+  },
+  "devDependencies": {
+    "fast-check": "^4.10.2"
+  }
+}
