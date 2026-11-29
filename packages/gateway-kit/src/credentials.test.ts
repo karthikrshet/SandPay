@@ -13,7 +13,8 @@ describe('gateway credentials', () => {
     expect(() => assertTestCredential('cashfree', { id: '12345abc', secret: 's' })).toThrow(/start with TEST/);
     expect(() => assertTestCredential('cashfree', { id: 'TEST1', secret: 'cfsk_ma_prod_x' })).toThrow(/_prod_/);
     expect(() => assertTestCredential('payu', { id: 'prodKey', secret: 's' })).toThrow(/prod/);
-    expect(() => assertTestCredential('paytm', { id: 'SHOPMID12345', secret: 's' })).toThrow(/Paytm/);
+    expect(() => assertTestCredential('paytm', { id: 'SHOPMID12345', secret: 'SandPayPaytmKey1' })).toThrow(/Paytm/);
+    expect(() => assertTestCredential('paytm', { id: 'SANDPAYTEST1', secret: 'short' })).toThrow(/16 bytes/);
   });
 
   it('requires both id and secret and never echoes the full id', () => {
