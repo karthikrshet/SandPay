@@ -49,6 +49,8 @@ export function toWirePayment(payment: Payment) {
     bank: payment.bank,
     wallet: payment.wallet,
     vpa: payment.vpa,
+    // Razorpay names the lender for cardless_emi and paylater (and the app for app payments).
+    ...(payment.provider && { provider: payment.provider }),
     email: payment.email,
     contact: payment.contact,
     notes: wireNotes(payment.notes),
