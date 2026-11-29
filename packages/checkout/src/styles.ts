@@ -1,14 +1,15 @@
-// SandPay's own palette (docs/PLAN.md "Design system"), scoped inside a shadow root
+// Razorpay-style checkout look (navy header, bright blue actions) with SandPay's own
+// wordmark and a TEST MODE banner, scoped inside a shadow root
 // so nothing leaks into or out of the merchant page. No web fonts: works offline.
 export const STYLES = `
 :host { all: initial; }
 .sp-overlay {
-  --sp-primary: #2563EB; --sp-primary-hover: #1D4ED8; --sp-accent: #F59E0B;
-  --sp-ink: #0F172A; --sp-muted: #475569; --sp-surface: #FFFFFF; --sp-canvas: #F6F8FA;
-  --sp-border: #E2E8F0; --sp-success: #15803D; --sp-danger: #B91C1C;
+  --sp-primary: #305EFF; --sp-primary-hover: #2448D6; --sp-accent: #3395FF; --sp-navy: #0C2651;
+  --sp-ink: #0C2651; --sp-muted: #51627E; --sp-surface: #FFFFFF; --sp-canvas: #F3F6FB;
+  --sp-border: #E1E7F1; --sp-success: #15803D; --sp-danger: #B91C1C;
   --sp-banner-bg: #FEF3C7; --sp-banner-ink: #78350F;
   position: fixed; inset: 0; z-index: 2147483647; display: flex; align-items: center; justify-content: center;
-  background: rgba(15, 23, 42, 0.55); padding: 16px; box-sizing: border-box;
+  background: rgba(12, 38, 81, 0.6); padding: 16px; box-sizing: border-box;
   font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--sp-ink);
 }
 .sp-sheet {
@@ -19,7 +20,9 @@ export const STYLES = `
   background: var(--sp-banner-bg); color: var(--sp-banner-ink); font-weight: 600; font-size: 12px;
   letter-spacing: 0.02em; text-align: center; padding: 8px 12px; border-radius: 12px 12px 0 0;
 }
-.sp-header { display: flex; justify-content: space-between; gap: 12px; padding: 16px 20px 8px; }
+.sp-header { display: flex; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; background: var(--sp-navy); color: #fff; }
+.sp-header .sp-desc { color: rgba(255, 255, 255, 0.75); }
+.sp-header .sp-close { color: rgba(255, 255, 255, 0.8); }
 .sp-title { margin: 0; font-size: 16px; font-weight: 600; }
 .sp-desc { margin: 2px 0 0; color: var(--sp-muted); }
 .sp-close {
@@ -27,7 +30,7 @@ export const STYLES = `
   width: 32px; height: 32px; border-radius: 6px; flex: none;
 }
 .sp-close:hover, .sp-close:focus-visible { background: var(--sp-canvas); color: var(--sp-ink); }
-.sp-amount { padding: 0 20px; font-size: 26px; font-weight: 700; }
+.sp-amount { padding: 0 20px 16px; font-size: 26px; font-weight: 700; background: var(--sp-navy); color: #fff; }
 .sp-id { padding: 2px 20px 12px; color: var(--sp-muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
 .sp-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .sp-copy { border: 1px solid var(--sp-border); background: var(--sp-surface); border-radius: 4px; font-size: 11px; padding: 1px 6px; cursor: pointer; color: var(--sp-ink); }
