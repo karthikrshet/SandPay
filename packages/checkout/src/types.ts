@@ -57,3 +57,10 @@ export interface Scenario {
   label: string;
   effect: string;
 }
+
+/** The bank has not answered yet: nothing is paid, so there is no signature. */
+export interface PendingResponse {
+  status: 'pending';
+  razorpay_payment_id: string;
+  razorpay_order_id?: string;
+}

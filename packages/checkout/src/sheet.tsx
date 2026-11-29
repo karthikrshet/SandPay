@@ -1,7 +1,7 @@
 // The checkout popup. Scenario buttons instead of a card form: no real card data
 // can be typed into SandPay.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { isFailure, type CheckoutApi } from './api.ts';
+import { isFailure, isPending, type CheckoutApi } from './api.ts';
 import type { CheckoutError, CheckoutOptions, Method, OrderDetails, Scenario, SuccessResponse } from './types.ts';
 
 const METHODS: { id: Method; label: string }[] = [
@@ -108,6 +108,9 @@ export function Sheet({ options, api, onSuccess, onFailure, onDismiss }: SheetPr
       if (isFailure(response)) {
         setProblem(`Payment failed: ${response.error.description}`);
         onFailure(response.error);
+      } else if (isPending(response)) {
+        // Like a UPI request waiting on the customer's phone: keep the sheet open, run no handler.
+        setProblem(`Payment ${response.razorpay_payment_id} is pending with the bank. Resolve it from the SandPay dashboard.`);
       } else {
         onSuccess(response);
       }

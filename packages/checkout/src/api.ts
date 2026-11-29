@@ -1,11 +1,11 @@
 // Calls to SandPay's checkout API. The base URL is wherever checkout.js was loaded from.
-import type { FailureResponse, Method, OrderDetails, Scenario, SuccessResponse } from './types.ts';
+import type { FailureResponse, Method, OrderDetails, PendingResponse, Scenario, SuccessResponse } from './types.ts';
 
 export interface CheckoutApi {
   order(orderId: string, keyId: string): Promise<OrderDetails>;
   subscription(subscriptionId: string, keyId: string): Promise<OrderDetails>;
   scenarios(): Promise<Scenario[]>;
-  pay(input: { keyId: string; orderId?: string; subscriptionId?: string; method: Method; scenario: string; email?: string; contact?: string; vpa?: string; provider?: string; emiMonths?: number }): Promise<SuccessResponse | FailureResponse>;
+  pay(input: { keyId: string; orderId?: string; subscriptionId?: string; method: Method; scenario: string; email?: string; contact?: string; vpa?: string; provider?: string; emiMonths?: number }): Promise<SuccessResponse | FailureResponse | PendingResponse>;
 }
 
 async function json<T>(response: Response): Promise<T> {
@@ -33,7 +33,7 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = (...args) =
     },
     scenarios: async () => (await json<{ scenarios: Scenario[] }>(await fetchImpl(`${root}/scenarios`))).scenarios,
     pay: async (input) =>
-      json<SuccessResponse | FailureResponse>(
+      json<SuccessResponse | FailureResponse | PendingResponse>(
         await fetchImpl(`${root}/pay`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -54,4 +54,5 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = (...args) =
   };
 }
 
-export const isFailure = (response: SuccessResponse | FailureResponse): response is FailureResponse => 'error' in response;
+export const isFailure = (response: SuccessResponse | FailureResponse | PendingResponse): response is FailureResponse => 'error' in response;
+export const isPending = (response: SuccessResponse | FailureResponse | PendingResponse): response is PendingResponse => 'status' in response && response.status === 'pending';
