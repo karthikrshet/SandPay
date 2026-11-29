@@ -92,3 +92,29 @@ describe('hosted checkout routes', () => {
     expect(again.statusCode).toBe(409);
   });
 });
+
+describe('chaos presets on the pay page', () => {
+  it('holds payments back as pending for pending and late_success', async () => {
+    for (const chaos of ['pending', 'late_success']) {
+      const { pay, engine, order } = await setup();
+      engine.updateOrderMeta(order.id, { chaos });
+      await pay({ method: 'upi', outcome: 'success' });
+      expect(engine.listPayments()[0]?.status).toBe('created');
+    }
+  });
+
+  it('still lets the customer cancel a held-back payment', async () => {
+    const { pay, engine, order } = await setup();
+    engine.updateOrderMeta(order.id, { chaos: 'pending' });
+    await pay({ method: 'upi', outcome: 'cancelled' });
+    expect(engine.listPayments()[0]?.error?.reason).toBe('payment_cancelled');
+  });
+
+  it('races a second, authorized-only payment for double_payment', async () => {
+    const { pay, engine, order } = await setup();
+    engine.updateOrderMeta(order.id, { chaos: 'double_payment' });
+    await pay({ method: 'card', outcome: 'success' });
+    expect(engine.listPayments({ orderId: order.id }).map((p) => p.status).sort()).toEqual(['authorized', 'captured']);
+    expect(engine.getOrder(order.id).status).toBe('paid');
+  });
+});
