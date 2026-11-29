@@ -1,6 +1,7 @@
 // Server configuration with safe defaults: loopback only, test keys only.
 import { isTestKeyId, type ApiKey } from '@sandpay/provider-razorpay';
-import type { ApiFaults } from '@sandpay/core';
+import { GATEWAYS, isGatewayId, type ApiFaults, type GatewayId } from '@sandpay/core';
+import { assertTestCredential, validateOdds, type GatewayCredential, type OutcomeOdds } from '@sandpay/gateway-kit';
 import { BlockedTargetError, validateTargetUrl, type FaultConfig } from '@sandpay/webhooks';
 
 export interface WebhookConfig {
@@ -8,7 +9,11 @@ export interface WebhookConfig {
   secret: string;
   /** Only these events; all when omitted. */
   events?: string[];
+  /** Which gateway's events and signature scheme this endpoint receives. Razorpay when omitted. */
+  gateway?: GatewayId;
 }
+
+export type OtherGateway = Exclude<GatewayId, 'razorpay'>;
 
 export const DEFAULT_WEBHOOK_SECRET = 'sandpay_webhook_secret';
 
@@ -42,6 +47,14 @@ export interface SandPayConfig {
   allowedOrigins: string[];
   /** Print one redacted line per request. */
   log: boolean;
+  /** Gateways to emulate. All five by default. */
+  gateways: GatewayId[];
+  /** Credentials per non-Razorpay gateway; the public demo credentials when omitted. */
+  credentials: Partial<Record<OtherGateway, GatewayCredential[]>>;
+  /** Payment simulator odds for "Auto" and server-to-server payments; none = always succeed. */
+  odds: OutcomeOdds | null;
+  /** Shown on hosted pay pages. */
+  merchantName: string;
 }
 
 export const DEFAULT_CONFIG: SandPayConfig = {
@@ -61,6 +74,10 @@ export const DEFAULT_CONFIG: SandPayConfig = {
   apiFaults: {},
   allowedOrigins: [],
   log: false,
+  gateways: [...GATEWAYS],
+  credentials: {},
+  odds: null,
+  merchantName: 'SandPay Demo Store',
 };
 
 export class ConfigError extends Error {
@@ -97,6 +114,29 @@ export function resolveConfig(overrides: Partial<SandPayConfig> = {}): SandPayCo
       throw new ConfigError(error instanceof BlockedTargetError ? error.message : `invalid webhook URL ${webhook.url}`);
     }
     if (!webhook.secret) throw new ConfigError(`webhook ${webhook.url} needs a secret`);
+  }
+  if (config.gateways.length === 0) throw new ConfigError('enable at least one gateway');
+  for (const gateway of config.gateways) {
+    if (!isGatewayId(gateway)) throw new ConfigError(`unknown gateway "${String(gateway)}" (use ${GATEWAYS.join(', ')})`);
+  }
+  for (const [gateway, credentials] of Object.entries(config.credentials) as [OtherGateway, GatewayCredential[]][]) {
+    for (const credential of credentials) {
+      try {
+        assertTestCredential(gateway, credential);
+      } catch (error) {
+        throw new ConfigError(error instanceof Error ? error.message : String(error));
+      }
+    }
+  }
+  for (const webhook of config.webhooks) {
+    if (webhook.gateway !== undefined && !isGatewayId(webhook.gateway)) throw new ConfigError(`webhook ${webhook.url} has an unknown gateway`);
+  }
+  if (config.odds) {
+    try {
+      config.odds = validateOdds(config.odds);
+    } catch (error) {
+      throw new ConfigError(error instanceof Error ? error.message : String(error));
+    }
   }
   for (const origin of config.allowedOrigins) {
     if (!/^https?:\/\/[^/]+$/.test(origin)) throw new ConfigError(`allowed origin must look like https://host[:port], got ${origin}`);

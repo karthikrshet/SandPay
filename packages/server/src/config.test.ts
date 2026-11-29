@@ -45,3 +45,28 @@ describe('isLoopbackHost', () => {
     expect(isLoopbackHost(host)).toBe(false);
   });
 });
+
+describe('gateway configuration', () => {
+  it('enables all five gateways with demo credentials by default', () => {
+    const config = resolveConfig();
+    expect(config.gateways).toEqual(['razorpay', 'phonepe', 'cashfree', 'payu', 'paytm']);
+    expect(config.credentials).toEqual({});
+    expect(config.odds).toBeNull();
+  });
+
+  it('rejects unknown gateways and empty lists', () => {
+    expect(() => resolveConfig({ gateways: [] })).toThrow(/at least one gateway/);
+    expect(() => resolveConfig({ gateways: ['stripe' as never] })).toThrow(/unknown gateway "stripe"/);
+  });
+
+  it('refuses live-looking gateway credentials', () => {
+    expect(() => resolveConfig({ credentials: { cashfree: [{ id: 'LIVEAPP', secret: 's' }] } })).toThrow(/cashfree/);
+    expect(() => resolveConfig({ credentials: { paytm: [{ id: 'SANDPAYTEST1', secret: 'SandPayPaytmKey1' }] } })).not.toThrow();
+  });
+
+  it('validates simulator odds and webhook gateways', () => {
+    expect(resolveConfig({ odds: { success: 0.9, pending: 0, failure: 0.1 } }).odds).toEqual({ success: 0.9, pending: 0, failure: 0.1 });
+    expect(() => resolveConfig({ odds: { success: 0, pending: 0, failure: 0 } })).toThrow(/above 0/);
+    expect(() => resolveConfig({ webhooks: [{ url: 'http://localhost:3000/h', secret: 's', gateway: 'square' as never }] })).toThrow(/unknown gateway/);
+  });
+});
