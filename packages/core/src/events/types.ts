@@ -6,6 +6,8 @@ export interface EventMap {
   'order.created': { order: Order };
   'order.updated': { order: Order };
   'order.paid': { order: Order; payment: Payment };
+  /** A payment left pending by the bank (e.g. UPI awaiting the customer's PIN). */
+  'payment.created': { payment: Payment };
   'payment.authorized': { payment: Payment };
   'payment.captured': { payment: Payment };
   'payment.failed': { payment: Payment };
