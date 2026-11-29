@@ -8,6 +8,7 @@ export * from './events/types.ts';
 export * from './gateways/index.ts';
 export * from './ids/index.ts';
 export * from './machines/index.ts';
+export * from './methods/index.ts';
 export * from './money/index.ts';
 export * from './provider/index.ts';
 export * from './random/index.ts';
