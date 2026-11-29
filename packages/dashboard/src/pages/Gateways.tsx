@@ -1,0 +1,57 @@
+// One card per emulated gateway: where to point its SDK, the demo credentials, and how
+// much traffic it has seen. Everything here is copyable.
+import { useApi } from '../api.ts';
+import { Card, CopyButton, Empty, ErrorBox, GatewayBadge } from '../components/ui.tsx';
+import { Link } from '../router.tsx';
+import type { GatewayInfo } from '../types.ts';
+
+/** Demo credentials shipped with SandPay. Public on purpose: they only work here. */
+const DEMO: Record<string, [string, string][]> = {
+  razorpay: [['key_id', 'rzp_test_SandPayDemo001'], ['key_secret', 'sandpay_demo_secret']],
+  phonepe: [['client_id', 'SANDPAYTEST_CLIENT'], ['client_secret', 'sandpay_phonepe_secret'], ['client_version', '1']],
+  cashfree: [['x-client-id', 'TEST_SANDPAY_APP_ID'], ['x-client-secret', 'cfsk_ma_test_sandpay_secret']],
+  payu: [['key', 'sp_test_key'], ['salt', 'sp_test_salt']],
+  paytm: [['MID', 'SANDPAYTEST0000001'], ['merchant key', 'SandPayPaytmKey1']],
+};
+
+const HOW: Record<string, string> = {
+  razorpay: 'Point the Razorpay SDK host at this server (see the Node shim).',
+  phonepe: 'Use this as the PG v2 base URL instead of api-preprod.phonepe.com/apis/pg-sandbox.',
+  cashfree: 'Use this instead of https://sandbox.cashfree.com/pg.',
+  payu: 'Post your checkout form here instead of https://test.payu.in/_payment.',
+  paytm: 'Use this host instead of securegw-stage.paytm.in.',
+};
+
+export function GatewaysPage() {
+  const { data, error } = useApi<{ items: GatewayInfo[] }>('/gateways');
+  if (error) return <ErrorBox message={error} />;
+  if (!data) return <Empty>Loading…</Empty>;
+  const origin = window.location.origin;
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {data.items.map((gateway) => {
+        const base = gateway.id === 'payu' ? `${origin}/_payment` : `${origin}${gateway.basePath}`;
+        return (
+          <Card key={gateway.id} title={<GatewayBadge gateway={gateway.id} />} actions={<Link to={`/orders?gateway=${gateway.id}`} className="text-sm text-sp-primary hover:underline">{`${gateway.orders} orders · ${gateway.payments} payments`}</Link>}>
+            <p className="text-sm text-sp-muted">{HOW[gateway.id]}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <code className="break-all rounded bg-sp-canvas px-2 py-1 font-mono text-sm">{base}</code>
+              <CopyButton value={base} label="Copy URL" />
+            </div>
+            <dl className="mt-4 grid gap-2 text-sm">
+              {(DEMO[gateway.id] ?? []).map(([name, value]) => (
+                <div key={name} className="flex flex-wrap items-center justify-between gap-2 border-t border-sp-border pt-2">
+                  <dt className="text-sp-muted">{name}</dt>
+                  <dd className="flex items-center gap-2">
+                    <code className="font-mono">{value}</code>
+                    <CopyButton value={value} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
