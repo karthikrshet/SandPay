@@ -1,0 +1,35 @@
+// Builds the enabled gateway providers from the config. Razorpay keeps its own key
+// handling; the others take credentials and the simulator odds.
+import type { GatewayId, Provider } from '@sandpay/core';
+import type { OutcomeOdds } from '@sandpay/gateway-kit';
+import { cashfreeProvider } from '@sandpay/provider-cashfree';
+import { payuProvider } from '@sandpay/provider-payu';
+import { paytmProvider } from '@sandpay/provider-paytm';
+import { phonepeProvider } from '@sandpay/provider-phonepe';
+import { razorpayProvider } from '@sandpay/provider-razorpay';
+import type { FastifyInstance } from 'fastify';
+import type { SandPayConfig } from './config.ts';
+
+export type GatewayProviders = Map<GatewayId, Provider<FastifyInstance>>;
+
+/** Base paths each gateway's SDK should point at, for the banner, health and docs. */
+export const GATEWAY_BASE_PATHS: Record<GatewayId, string> = {
+  razorpay: '/v1',
+  phonepe: '/apis/pg-sandbox',
+  cashfree: '/pg',
+  payu: '/_payment',
+  paytm: '/theia/api/v1',
+};
+
+export function buildProviders(config: SandPayConfig, odds: () => OutcomeOdds | null, razorpay: Provider<FastifyInstance> = razorpayProvider): GatewayProviders {
+  const common = { merchantName: config.merchantName, odds };
+  const credentials = <K extends keyof SandPayConfig['credentials']>(gateway: K) => (config.credentials[gateway] ? { credentials: config.credentials[gateway] } : {});
+  const factories: Record<GatewayId, () => Provider<FastifyInstance>> = {
+    razorpay: () => razorpay,
+    phonepe: () => phonepeProvider({ ...common, ...credentials('phonepe') }),
+    cashfree: () => cashfreeProvider({ ...common, ...credentials('cashfree') }),
+    payu: () => payuProvider({ ...common, ...credentials('payu') }),
+    paytm: () => paytmProvider({ ...common, ...credentials('paytm') }),
+  };
+  return new Map(config.gateways.map((gateway) => [gateway, factories[gateway]()]));
+}
