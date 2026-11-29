@@ -185,7 +185,7 @@ export function createDispatcher(options: DispatcherOptions) {
       const messageFor = (gateway: string) => {
         if (!messages.has(gateway)) {
           const message = formatFor(gateway).format(event);
-          messages.set(gateway, message ? { name: message.name, body: JSON.stringify(message.payload) } : null);
+          messages.set(gateway, message ? { name: message.name, body: message.rawBody ?? JSON.stringify(message.payload) } : null);
         }
         return messages.get(gateway) ?? null;
       };
