@@ -66,3 +66,16 @@ describe('toApiError', () => {
     expect(toApiError(new EngineError('not_found', 'x', 'id')).body.description).toBe('The id provided does not exist');
   });
 });
+
+describe('network failure injection', () => {
+  it('drops the connection without a response when resetRate is 1', async () => {
+    const { createEngine } = await import('@sandpay/core');
+    const Fastify = (await import('fastify')).default;
+    const { razorpayApi } = await import('./plugin.ts');
+    const { TEST_KEY } = await import('./test-helpers.ts');
+    const app = Fastify();
+    await app.register(razorpayApi, { prefix: '/v1', engine: createEngine(), keys: [TEST_KEY], faults: () => ({ rateLimitRate: 0, serverErrorRate: 0, delayMs: 0, resetRate: 1 }), routes: [] });
+    const auth = `Basic ${Buffer.from(`${TEST_KEY.keyId}:${TEST_KEY.keySecret}`).toString('base64')}`;
+    await expect(app.inject({ url: '/v1/orders', headers: { authorization: auth } })).rejects.toThrow();
+  });
+});

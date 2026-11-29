@@ -1,5 +1,5 @@
 // Mounts the Razorpay-compatible REST API. Register with { prefix: '/v1' }.
-import { EngineError, NO_API_FAULTS, type ApiFaults, type Engine } from '@sandpay/core';
+import { EngineError, NO_API_FAULTS, pickApiFault, type ApiFaults, type Engine } from '@sandpay/core';
 import type { FastifyError, FastifyInstance, FastifyPluginCallback } from 'fastify';
 import { authenticate, type ApiKey } from './auth.ts';
 import { ApiError, badRequest, fromEngineError, notFoundUrl, serverError, tooManyRequests } from './errors.ts';
@@ -59,10 +59,12 @@ export const razorpayApi: FastifyPluginCallback<RazorpayApiOptions> = (app, opti
   // Fault injection runs after auth and before any handler, so a faulted request changes nothing.
   app.addHook('preHandler', (_request, reply, next) => {
     const faults = options.faults?.() ?? NO_API_FAULTS;
-    const roll = () => options.random?.next() ?? Math.random();
-    const fault = faults.rateLimitRate > 0 && roll() < faults.rateLimitRate ? tooManyRequests() : faults.serverErrorRate > 0 && roll() < faults.serverErrorRate ? serverError() : null;
+    const kind = pickApiFault(faults, { next: () => options.random?.next() ?? Math.random() });
     const finish = () => {
-      if (fault) void reply.code(fault.status).send(fault.toJSON());
+      // A reset drops the connection with no response, like a network failure mid-request.
+      if (kind === 'reset') reply.raw.destroy();
+      else if (kind === 'rate_limit') void reply.code(429).send(tooManyRequests().toJSON());
+      else if (kind === 'server_error') void reply.code(500).send(serverError().toJSON());
       else next();
     };
     if (faults.delayMs > 0) setTimeout(finish, faults.delayMs);
