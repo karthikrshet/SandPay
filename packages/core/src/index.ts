@@ -5,6 +5,7 @@ export * from './engine/index.ts';
 export * from './entities/index.ts';
 export * from './events/store.ts';
 export * from './events/types.ts';
+export * from './gateways/index.ts';
 export * from './ids/index.ts';
 export * from './machines/index.ts';
 export * from './money/index.ts';
