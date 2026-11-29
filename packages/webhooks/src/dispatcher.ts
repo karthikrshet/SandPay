@@ -11,6 +11,14 @@ export interface WebhookTarget {
   /** Only these event names; all when empty or missing. */
   events?: readonly string[] | null;
   enabled?: boolean;
+  /** The gateway whose events (and signature scheme) this target receives. Razorpay when omitted. */
+  gateway?: string;
+}
+
+/** Per-event overrides used by chaos presets: lose the webhook, or send it twice. */
+export interface EventFaults {
+  drop?: boolean;
+  duplicate?: boolean;
 }
 
 export interface FaultConfig {
@@ -47,6 +55,8 @@ export interface Delivery {
   eventId: string;
   event: string;
   targetId: string;
+  /** Gateway of the target; Razorpay when omitted. */
+  gateway?: string;
   url: string;
   /** Exact bytes sent; the signature covers these. */
   body: string;
@@ -69,6 +79,16 @@ export interface DispatcherOptions {
   faults?: Partial<FaultConfig>;
   /** Finished deliveries kept in the log. */
   maxLog?: number;
+  /**
+   * Multi-gateway mode: one format per gateway, and the gateway each event belongs to.
+   * A target only receives events of its own gateway, signed with that gateway's scheme.
+   */
+  formats?: Readonly<Record<string, WebhookFormat>>;
+  routeEvent?: (event: AnyEvent) => string;
+  /** Per-request callback URLs (Cashfree notify_url, Paytm/PhonePe callbacks) for one event. */
+  eventTargets?: (event: AnyEvent) => readonly WebhookTarget[];
+  /** Chaos hooks per event; applied on top of the global fault rates. */
+  eventFaults?: (event: AnyEvent) => EventFaults;
 }
 
 export type DeliveryListener = (delivery: Delivery) => void;
@@ -81,6 +101,12 @@ export function createDispatcher(options: DispatcherOptions) {
   const listeners = new Set<DeliveryListener>();
   let faults: FaultConfig = { ...NO_FAULTS, ...options.faults };
   let running: Promise<number> | null = null;
+  // Targets that came with an event (per-order callback URLs), kept so retries can find them.
+  const adhoc = new Map<string, WebhookTarget>();
+  const DEFAULT_GATEWAY = 'razorpay';
+  const gatewayOfTarget = (target: WebhookTarget): string => target.gateway ?? DEFAULT_GATEWAY;
+  const formatFor = (gateway: string | undefined): WebhookFormat => options.formats?.[gateway ?? DEFAULT_GATEWAY] ?? options.format;
+  const findTarget = (id: string): WebhookTarget | undefined => options.targets().find((t) => t.id === id) ?? adhoc.get(id);
 
   const notify = (delivery: Delivery): void => {
     for (const listener of listeners) listener(delivery);
@@ -102,6 +128,7 @@ export function createDispatcher(options: DispatcherOptions) {
       eventId,
       event,
       targetId: target.id,
+      ...(target.gateway && { gateway: target.gateway }),
       url: target.url,
       body,
       signed: init.signed,
@@ -118,13 +145,13 @@ export function createDispatcher(options: DispatcherOptions) {
   }
 
   async function attempt(delivery: Delivery): Promise<void> {
-    const target = options.targets().find((t) => t.id === delivery.targetId);
+    const target = findTarget(delivery.targetId);
     const record: DeliveryAttempt = { at: options.clock.now(), requestHeaders: {}, statusCode: null, latencyMs: null, responseBody: '', error: null };
     let ok = false;
     if (!target) {
       record.error = 'webhook target was removed';
     } else {
-      record.requestHeaders = options.format.headers(delivery.body, target.secret, delivery.eventId, { signed: delivery.signed });
+      record.requestHeaders = formatFor(delivery.gateway).headers(delivery.body, target.secret, delivery.eventId, { signed: delivery.signed });
       try {
         const result = await send({ url: delivery.url, headers: record.requestHeaders, body: delivery.body });
         Object.assign(record, { statusCode: result.statusCode, latencyMs: result.latencyMs, responseBody: result.responseBody });
@@ -151,14 +178,29 @@ export function createDispatcher(options: DispatcherOptions) {
   const dispatcher = {
     /** Queues deliveries for an engine event. Returns the deliveries created. */
     enqueue(event: AnyEvent): Delivery[] {
-      const message = options.format.format(event);
-      if (!message) return [];
-      const body = JSON.stringify(message.payload);
+      const eventGateway = options.routeEvent?.(event) ?? DEFAULT_GATEWAY;
+      const chaos = options.eventFaults?.(event) ?? {};
+      if (chaos.drop) return [];
+      const messages = new Map<string, { name: string; body: string } | null>();
+      const messageFor = (gateway: string) => {
+        if (!messages.has(gateway)) {
+          const message = formatFor(gateway).format(event);
+          messages.set(gateway, message ? { name: message.name, body: JSON.stringify(message.payload) } : null);
+        }
+        return messages.get(gateway) ?? null;
+      };
+      const extra = options.eventTargets?.(event) ?? [];
+      for (const target of extra) adhoc.set(target.id, target);
       const now = options.clock.now();
       const created: Delivery[] = [];
-      for (const target of options.targets()) {
+      for (const target of [...options.targets(), ...extra]) {
         if (target.enabled === false) continue;
+        // Without routeEvent every target gets every event (single-gateway mode).
+        if (options.routeEvent && gatewayOfTarget(target) !== eventGateway) continue;
+        const message = messageFor(gatewayOfTarget(target));
+        if (!message) continue;
         if (target.events?.length && !target.events.includes(message.name)) continue;
+        const body = message.body;
         const notes: DeliveryNote[] = [];
         let dueAt = now;
         if (faults.delayMs > 0) {
@@ -172,7 +214,7 @@ export function createDispatcher(options: DispatcherOptions) {
         const signed = !roll(faults.unsignedRate);
         if (!signed) notes.push('unsigned');
         created.push(create(target, event.id, message.name, body, { signed, dueAt, notes }));
-        if (roll(faults.duplicateRate)) created.push(create(target, event.id, message.name, body, { signed, dueAt, notes: [...notes, 'duplicate'] }));
+        if (chaos.duplicate || roll(faults.duplicateRate)) created.push(create(target, event.id, message.name, body, { signed, dueAt, notes: [...notes, 'duplicate'] }));
       }
       return created;
     },
@@ -202,7 +244,7 @@ export function createDispatcher(options: DispatcherOptions) {
     replay(id: string, overrides: { signed?: boolean } = {}): Delivery {
       const original = deliveries.get(id);
       if (!original) throw new Error(`delivery ${id} not found`);
-      const target = options.targets().find((t) => t.id === original.targetId) ?? { id: original.targetId, url: original.url, secret: '' };
+      const target = findTarget(original.targetId) ?? { id: original.targetId, url: original.url, secret: '', ...(original.gateway && { gateway: original.gateway }) };
       const signed = overrides.signed ?? original.signed;
       return create(target, original.eventId, original.event, original.body, { signed, dueAt: options.clock.now(), notes: signed ? ['replay'] : ['replay', 'unsigned'] });
     },
@@ -242,6 +284,7 @@ export function createDispatcher(options: DispatcherOptions) {
     },
     clear(): void {
       deliveries.clear();
+      adhoc.clear();
     },
   };
   return dispatcher;
