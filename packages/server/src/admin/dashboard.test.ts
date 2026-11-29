@@ -70,3 +70,10 @@ describe('dashboard serving', () => {
     expect(response.body).toContain('Dashboard not built');
   });
 });
+
+describe('multi-gateway pages', () => {
+  it('serves the Gateways page on a direct load', async () => {
+    const { DASHBOARD_ROUTES } = await import('./dashboard.ts');
+    expect(DASHBOARD_ROUTES).toContain('/gateways');
+  });
+});
