@@ -1,15 +1,22 @@
 @import "tailwindcss";
 
-/* SandPay's own palette (docs/PLAN.md "Design system"). Never Razorpay's colours. */
+/* Razorpay-style palette: deep navy navigation, bright blue actions (docs/adr/0006). */
 @theme {
-  --color-sp-primary: #2563EB;
-  --color-sp-primary-hover: #1D4ED8;
-  --color-sp-accent: #F59E0B;
-  --color-sp-ink: #0F172A;
-  --color-sp-muted: #64748B;
+  --color-sp-primary: #305EFF;
+  --color-sp-primary-hover: #2448D6;
+  --color-sp-accent: #3395FF;
+  --color-sp-navy: #0C2651;
+  --color-sp-navy-2: #163A78;
+  --color-sp-ink: #0C2651;
+  --color-sp-muted: #51627E;
   --color-sp-surface: #FFFFFF;
-  --color-sp-canvas: #F8FAFC;
-  --color-sp-border: #E2E8F0;
+  --color-sp-canvas: #F3F6FB;
+  --color-sp-border: #E1E7F1;
+  --color-gw-razorpay: #305EFF;
+  --color-gw-phonepe: #5F259F;
+  --color-gw-cashfree: #6933D3;
+  --color-gw-payu: #6B8E00;
+  --color-gw-paytm: #00739D;
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -17,4 +24,4 @@
 /* Light only: a clean white interface. */
 :root { color-scheme: light; }
 html { font-size: 14px; }
-body { @apply bg-white text-sp-ink font-sans antialiased; }
+body { @apply bg-sp-canvas text-sp-ink font-sans antialiased; }
