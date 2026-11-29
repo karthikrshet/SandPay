@@ -20,6 +20,6 @@ describe('UPI QR codes', () => {
     expect(svg).toContain(`viewBox="0 0 ${size} ${size}"`);
     expect(svg).toContain('aria-label="Scan me"');
     expect(svg).not.toContain('style=');
-    expect(svg).toMatch(/<path class="sp-qr-fg" fill="#072654" d="M4 4h1v1h-1z/);
+    expect(svg).toMatch(/<path class="sp-qr-fg" fill="#0C2651" d="M4 4h1v1h-1z/);
   });
 });

@@ -30,5 +30,5 @@ export function qrSvg(data: string, options: QrOptions = {}): string {
     });
   });
   const label = (options.label ?? 'UPI QR code').replace(/[<>&"]/g, '');
-  return `<svg class="sp-qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${label}" shape-rendering="crispEdges"><rect class="sp-qr-bg" width="${size}" height="${size}" fill="#fff"/><path class="sp-qr-fg" fill="#072654" d="${path}"/></svg>`;
+  return `<svg class="sp-qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${label}" shape-rendering="crispEdges"><rect class="sp-qr-bg" width="${size}" height="${size}" fill="#fff"/><path class="sp-qr-fg" fill="#0C2651" d="${path}"/></svg>`;
 }
