@@ -1,6 +1,7 @@
 // The dashboard API under /_sandpay/api. Read views reuse the provider's wire JSON so
 // the dashboard shows exactly what an SDK would see.
-import { parseDuration, type AnyEvent, type ApiFaults, type Engine } from '@sandpay/core';
+import { GATEWAY_LABELS, gatewayOf, isGatewayId, parseDuration, type AnyEvent, type ApiFaults, type Engine, type GatewayId, type Order, type Payment } from '@sandpay/core';
+import { CHAOS_META_KEY, CHAOS_PRESETS, chaosOf, findOutcome, isChaosPresetId, validateOdds, type OutcomeOdds } from '@sandpay/gateway-kit';
 import { toApiError, toWireCustomer, toWireDispute, toWireOrder, toWirePayment, toWirePaymentLink, toWirePlan, toWireRefund, toWireSettlement, toWireSubscription, WEBHOOK_EVENTS } from '@sandpay/provider-razorpay';
 import { BlockedTargetError, validateTargetUrl, type Dispatcher, type FaultConfig, type WebhookTarget } from '@sandpay/webhooks';
 import type { FastifyPluginCallback, FastifyReply } from 'fastify';
@@ -19,7 +20,16 @@ export interface AdminApiOptions {
   galleryDir?: string;
   /** Live API fault settings, edited in place. */
   apiFaults?: ApiFaults;
+  /** Enabled gateways with the path their SDK should use. */
+  gateways?: readonly { id: GatewayId; basePath: string }[];
+  /** Webhook event names per gateway, for the target editor. */
+  gatewayEvents?: Readonly<Record<string, readonly string[]>>;
+  /** Live simulator odds. */
+  odds?: { get(): OutcomeOdds | null; set(odds: OutcomeOdds | null): void };
 }
+
+/** Gateway and chaos fields the dashboard shows next to the Razorpay-shaped JSON. */
+const extras = (entity: Order | Payment, order?: Order) => ({ gateway: gatewayOf(entity), chaos: chaosOf(order ?? (entity as Order)) });
 
 class AdminError extends Error {
   readonly status: number;
@@ -57,6 +67,7 @@ const targetsSchema = z.array(
     secret: z.string().min(1),
     events: z.array(z.string()).nullable().optional(),
     enabled: z.boolean().optional(),
+    gateway: z.string().refine(isGatewayId, 'unknown gateway').optional(),
   }),
 );
 
@@ -111,11 +122,12 @@ export const adminApi: FastifyPluginCallback<AdminApiOptions> = (app, options, d
       .send(engine.events.map((e) => JSON.stringify(e)).join('\n') + (engine.events.length ? '\n' : '')),
   );
 
-  app.get<{ Querystring: { q?: string } }>('/orders', (request, reply) => {
+  app.get<{ Querystring: { q?: string; gateway?: string } }>('/orders', (request, reply) => {
     const items = engine
       .listOrders()
-      .filter((o) => matches(request.query.q, [o.id, o.receipt, o.status, o.notes]))
-      .map((o) => ({ ...toWireOrder(o), payments: engine.listPayments({ orderId: o.id }).length }));
+      .filter((o) => matches(request.query.q, [o.id, o.receipt, o.status, o.notes, gatewayOf(o)]))
+      .filter((o) => !request.query.gateway || gatewayOf(o) === request.query.gateway)
+      .map((o) => ({ ...toWireOrder(o), ...extras(o), payments: engine.listPayments({ orderId: o.id }).length }));
     return reply.send({ items });
   });
 
@@ -123,12 +135,15 @@ export const adminApi: FastifyPluginCallback<AdminApiOptions> = (app, options, d
     const order = engine.getOrder(request.params.id);
     const payments = engine.listPayments({ orderId: order.id });
     const refunds = payments.flatMap((p) => engine.listRefunds({ paymentId: p.id }));
-    return reply.send({ order: toWireOrder(order), payments: payments.map(toWirePayment), refunds: refunds.map(toWireRefund), events: timelineFor(order.id) });
+    return reply.send({ order: { ...toWireOrder(order), ...extras(order), reference: order.receipt }, payments: payments.map((p) => ({ ...toWirePayment(p), ...extras(p, order) })), refunds: refunds.map(toWireRefund), events: timelineFor(order.id) });
   });
 
-  app.get<{ Querystring: { q?: string } }>('/payments', (request, reply) => {
-    const items = engine.listPayments().filter((p) => matches(request.query.q, [p.id, p.orderId, p.status, p.method, p.email, p.contact, p.vpa]));
-    return reply.send({ items: items.map(toWirePayment) });
+  app.get<{ Querystring: { q?: string; gateway?: string } }>('/payments', (request, reply) => {
+    const items = engine
+      .listPayments()
+      .filter((p) => matches(request.query.q, [p.id, p.orderId, p.status, p.method, p.email, p.contact, p.vpa, p.provider, gatewayOf(p)]))
+      .filter((p) => !request.query.gateway || gatewayOf(p) === request.query.gateway);
+    return reply.send({ items: items.map((p) => ({ ...toWirePayment(p), gateway: gatewayOf(p), provider: p.provider ?? null, upi_flow: p.upiFlow ?? null, emi_months: p.emiMonths ?? null })) });
   });
 
   app.get<{ Params: { id: string } }>('/payments/:id', (request, reply) => {
@@ -196,6 +211,47 @@ export const adminApi: FastifyPluginCallback<AdminApiOptions> = (app, options, d
   app.post<{ Params: { id: string } }>('/refunds/:id/process', (request, reply) => reply.send({ refund: toWireRefund(engine.processRefund(request.params.id)) }));
   app.post<{ Params: { id: string } }>('/refunds/:id/fail', (request, reply) => reply.send({ refund: toWireRefund(engine.failRefund(request.params.id)) }));
 
+  app.get('/gateways', (_request, reply) =>
+    reply.send({
+      items: (options.gateways ?? [{ id: 'razorpay' as const, basePath: '/v1' }]).map((g) => ({
+        ...g,
+        label: GATEWAY_LABELS[g.id],
+        orders: engine.listOrders().filter((o) => gatewayOf(o) === g.id).length,
+        payments: engine.listPayments().filter((p) => gatewayOf(p) === g.id).length,
+      })),
+    }),
+  );
+
+  app.get('/chaos/presets', (_request, reply) => reply.send({ items: CHAOS_PRESETS }));
+
+  // Sets (or clears, with null) the chaos preset on one order.
+  app.put<{ Params: { id: string } }>('/orders/:id/chaos', (request, reply) => {
+    const { preset } = parse(z.strictObject({ preset: z.string().nullable() }), request.body);
+    if (preset !== null && !isChaosPresetId(preset)) throw new AdminError(400, `unknown chaos preset ${preset}`);
+    const order = engine.updateOrderMeta(engine.getOrder(request.params.id).id, { [CHAOS_META_KEY]: preset ?? '' });
+    return reply.send({ order: { ...toWireOrder(order), ...extras(order) } });
+  });
+
+  // Settles a pending payment by hand: the bank finally says yes or no.
+  app.post<{ Params: { id: string } }>('/payments/:id/resolve', (request, reply) => {
+    const { outcome } = parse(z.strictObject({ outcome: z.string() }), request.body);
+    const chosen = findOutcome(outcome);
+    if (!chosen || chosen.outcome.kind === 'pending') throw new AdminError(400, `outcome must be success, authorize_only or a failure, not ${outcome}`);
+    return reply.send({ payment: toWirePayment(engine.resolvePendingPayment(request.params.id, chosen.outcome)) });
+  });
+
+  app.get('/simulator', (_request, reply) => reply.send({ odds: options.odds?.get() ?? null }));
+  app.put('/simulator', (request, reply) => {
+    if (!options.odds) throw new AdminError(404, 'the payment simulator is not available');
+    const { odds } = parse(z.strictObject({ odds: z.object({ success: z.number(), pending: z.number(), failure: z.number() }).nullable() }), request.body);
+    try {
+      options.odds.set(odds ? validateOdds(odds) : null);
+    } catch (error) {
+      throw new AdminError(400, error instanceof Error ? error.message : 'invalid odds');
+    }
+    return reply.send({ odds: options.odds.get() });
+  });
+
   app.get('/webhooks/deliveries', (_request, reply) => reply.send({ items: dispatcher.list() }));
 
   const deliveryAction = (reply: FastifyReply, action: () => unknown) => {
@@ -211,7 +267,7 @@ export const adminApi: FastifyPluginCallback<AdminApiOptions> = (app, options, d
   app.post<{ Params: { id: string } }>('/webhooks/deliveries/:id/replay-unsigned', (request, reply) => deliveryAction(reply, () => dispatcher.replay(request.params.id, { signed: false })));
   app.post<{ Params: { id: string } }>('/webhooks/deliveries/:id/send-twice', (request, reply) => deliveryAction(reply, () => dispatcher.sendTwice(request.params.id)));
 
-  app.get('/webhooks/targets', (_request, reply) => reply.send({ items: webhookTargets, events: WEBHOOK_EVENTS }));
+  app.get('/webhooks/targets', (_request, reply) => reply.send({ items: webhookTargets, events: WEBHOOK_EVENTS, eventsByGateway: options.gatewayEvents ?? { razorpay: WEBHOOK_EVENTS } }));
 
   app.put('/webhooks/targets', (request, reply) => {
     const next = parse(targetsSchema, request.body);
@@ -222,17 +278,17 @@ export const adminApi: FastifyPluginCallback<AdminApiOptions> = (app, options, d
         throw new AdminError(400, error instanceof BlockedTargetError ? error.message : `invalid URL ${target.url}`);
       }
     }
-    webhookTargets.splice(0, webhookTargets.length, ...next.map((t, i) => ({ id: `wh_${i + 1}`, url: t.url, secret: t.secret, events: t.events ?? null, enabled: t.enabled ?? true })));
+    webhookTargets.splice(0, webhookTargets.length, ...next.map((t, i) => ({ id: `wh_${i + 1}`, url: t.url, secret: t.secret, events: t.events ?? null, enabled: t.enabled ?? true, ...(t.gateway && t.gateway !== 'razorpay' && { gateway: t.gateway }) })));
     return reply.send({ items: webhookTargets });
   });
 
   app.get('/webhooks/faults', (_request, reply) => reply.send(dispatcher.faults()));
   app.put('/webhooks/faults', (request, reply) => reply.send(dispatcher.setFaults(parse(faultsSchema, request.body) as Partial<FaultConfig>)));
 
-  app.get('/api-faults', (_request, reply) => reply.send(options.apiFaults ?? { rateLimitRate: 0, serverErrorRate: 0, delayMs: 0 }));
+  app.get('/api-faults', (_request, reply) => reply.send(options.apiFaults ?? { rateLimitRate: 0, serverErrorRate: 0, delayMs: 0, resetRate: 0 }));
   app.put('/api-faults', (request, reply) => {
     if (!options.apiFaults) throw new AdminError(404, 'API fault injection is not available');
-    const next = parse(z.strictObject({ rateLimitRate: z.number().min(0).max(1).optional(), serverErrorRate: z.number().min(0).max(1).optional(), delayMs: z.number().int().min(0).max(60_000).optional() }), request.body);
+    const next = parse(z.strictObject({ rateLimitRate: z.number().min(0).max(1).optional(), serverErrorRate: z.number().min(0).max(1).optional(), resetRate: z.number().min(0).max(1).optional(), delayMs: z.number().int().min(0).max(60_000).optional() }), request.body);
     Object.assign(options.apiFaults, next);
     return reply.send(options.apiFaults);
   });
