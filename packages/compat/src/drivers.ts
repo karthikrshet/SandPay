@@ -1,0 +1,187 @@
+// One driver per gateway. Each behaves like a merchant integration: it creates orders,
+// sends the customer through checkout, checks status and refunds through that gateway's
+// own API and credentials, and reports results in the shared model (normalize.ts).
+import type { GatewayId, Paise, PaymentMethod } from '@sandpay/core';
+import { DEMO_CREDENTIALS, paiseToRupeeString } from '@sandpay/gateway-kit';
+import { commandHash, requestHash } from '@sandpay/provider-payu';
+import { generateSignature } from '@sandpay/provider-paytm';
+import { expectOk, request } from './http.ts';
+import { normalizeCashfree, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
+
+export type CompatOutcome = 'success' | 'insufficient_funds' | 'pending';
+
+export interface Driver {
+  gateway: GatewayId;
+  createOrder(ref: string, amount: Paise): Promise<void>;
+  pay(ref: string, outcome: CompatOutcome, method: PaymentMethod): Promise<void>;
+  status(ref: string): Promise<NormalState>;
+  refund(ref: string, refundRef: string, amount: Paise): Promise<void>;
+  refundStatus(ref: string, refundRef: string): Promise<NormalRefundState>;
+}
+
+const RAZORPAY_KEY = { id: 'rzp_test_SandPayDemo001', secret: 'sandpay_demo_secret' };
+
+/** Fields the hosted pay page expects for each method. */
+function payForm(outcome: CompatOutcome, method: PaymentMethod): Record<string, string> {
+  return { method, outcome, ...(method === 'upi' && { vpa: 'compat@ybl', upi_flow: 'collect' }), ...(method === 'paylater' && { paylater_provider: 'lazypay' }), ...(method === 'netbanking' && { bank: 'HDFC' }) };
+}
+
+async function payHosted(base: string, path: string, outcome: CompatOutcome, method: PaymentMethod): Promise<void> {
+  const response = await request(`${base}${path}`, { form: payForm(outcome, method) });
+  if (response.status >= 400) throw new Error(`hosted payment failed with HTTP ${response.status}`);
+}
+
+export function razorpayDriver(base: string): Driver {
+  const auth = { authorization: `Basic ${Buffer.from(`${RAZORPAY_KEY.id}:${RAZORPAY_KEY.secret}`).toString('base64')}` };
+  const orders = new Map<string, string>();
+  const refunds = new Map<string, string>();
+  const payments = async (orderId: string) => expectOk(await request(`${base}/v1/orders/${orderId}/payments`, { headers: auth }), 'list payments').json<{ items: { id: string; status: string }[] }>().items;
+  return {
+    gateway: 'razorpay',
+    async createOrder(ref, amount) {
+      const order = expectOk(await request(`${base}/v1/orders`, { headers: auth, json: { amount, currency: 'INR', receipt: ref } }), 'create order').json<{ id: string }>();
+      orders.set(ref, order.id);
+    },
+    async pay(ref, outcome, method) {
+      expectOk(await request(`${base}/_sandpay/checkout/pay`, { headers: { origin: 'http://localhost' }, json: { key_id: RAZORPAY_KEY.id, order_id: orders.get(ref), method, scenario: outcome } }), 'checkout pay');
+    },
+    async status(ref) {
+      const orderId = orders.get(ref) ?? '';
+      const order = expectOk(await request(`${base}/v1/orders/${orderId}`, { headers: auth }), 'fetch order').json<{ status: string }>();
+      return normalizeRazorpay(order, (await payments(orderId))[0]);
+    },
+    async refund(ref, refundRef, amount) {
+      const paid = (await payments(orders.get(ref) ?? '')).find((p) => p.status === 'captured');
+      const refund = expectOk(await request(`${base}/v1/payments/${paid?.id ?? ''}/refund`, { headers: auth, json: { amount, receipt: refundRef } }), 'refund').json<{ id: string }>();
+      refunds.set(refundRef, refund.id);
+    },
+    async refundStatus(_ref, refundRef) {
+      return normalizeRefund(expectOk(await request(`${base}/v1/refunds/${refunds.get(refundRef) ?? ''}`, { headers: auth }), 'fetch refund').json<{ status: string }>().status);
+    },
+  };
+}
+
+export function phonepeDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.phonepe;
+  const api = `${base}/apis/pg-sandbox`;
+  const pages = new Map<string, string>();
+  let token: string | null = null;
+  const auth = async () => {
+    token ??= expectOk(await request(`${api}/v1/oauth/token`, { form: { client_id: demo.id, client_secret: demo.secret, client_version: '1', grant_type: 'client_credentials' } }), 'token').json<{ access_token: string }>().access_token;
+    return { authorization: `O-Bearer ${token}` };
+  };
+  return {
+    gateway: 'phonepe',
+    async createOrder(ref, amount) {
+      const body = expectOk(await request(`${api}/checkout/v2/pay`, { headers: await auth(), json: { merchantOrderId: ref, amount, paymentFlow: { type: 'PG_CHECKOUT' } } }), 'pay').json<{ redirectUrl: string }>();
+      pages.set(ref, new URL(body.redirectUrl).pathname);
+    },
+    pay: (ref, outcome, method) => payHosted(base, pages.get(ref) ?? '', outcome, method),
+    async status(ref) {
+      const body = expectOk(await request(`${api}/checkout/v2/order/${ref}/status?details=true`, { headers: await auth() }), 'status').json<{ state: string; paymentDetails: unknown[] }>();
+      return normalizePhonePe(body.state, body.paymentDetails.length);
+    },
+    async refund(ref, refundRef, amount) {
+      expectOk(await request(`${api}/payments/v2/refund`, { headers: await auth(), json: { merchantRefundId: refundRef, originalMerchantOrderId: ref, amount } }), 'refund');
+    },
+    async refundStatus(_ref, refundRef) {
+      return normalizeRefund(expectOk(await request(`${api}/payments/v2/refund/${refundRef}/status`, { headers: await auth() }), 'refund status').json<{ state: string }>().state);
+    },
+  };
+}
+
+export function cashfreeDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.cashfree;
+  const headers = { 'x-client-id': demo.id, 'x-client-secret': demo.secret, 'x-api-version': '2023-08-01' };
+  const sessions = new Map<string, string>();
+  return {
+    gateway: 'cashfree',
+    async createOrder(ref, amount) {
+      const body = expectOk(await request(`${base}/pg/orders`, { headers, json: { order_id: ref, order_amount: Number(paiseToRupeeString(amount)), order_currency: 'INR', customer_details: { customer_id: 'compat_1', customer_phone: '9999999999' } } }), 'create order').json<{ payment_session_id: string }>();
+      sessions.set(ref, body.payment_session_id);
+    },
+    pay: (ref, outcome, method) => payHosted(base, `/_sandpay/pay/cashfree/${sessions.get(ref) ?? ''}`, outcome, method),
+    async status(ref) {
+      const order = expectOk(await request(`${base}/pg/orders/${ref}`, { headers }), 'fetch order').json<{ order_status: string }>();
+      const payments = expectOk(await request(`${base}/pg/orders/${ref}/payments`, { headers }), 'payments').json<{ payment_status: string }[]>();
+      return normalizeCashfree(order.order_status, payments);
+    },
+    async refund(ref, refundRef, amount) {
+      expectOk(await request(`${base}/pg/orders/${ref}/refunds`, { headers, json: { refund_id: refundRef, refund_amount: Number(paiseToRupeeString(amount)) } }), 'refund');
+    },
+    async refundStatus(ref, refundRef) {
+      return normalizeRefund(expectOk(await request(`${base}/pg/orders/${ref}/refunds/${refundRef}`, { headers }), 'refund status').json<{ refund_status: string }>().refund_status);
+    },
+  };
+}
+
+export function payuDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.payu;
+  const pages = new Map<string, string>();
+  const requestIds = new Map<string, string>();
+  const command = async <T>(name: string, var1: string, extra: Record<string, string> = {}) =>
+    expectOk(await request(`${base}/merchant/postservice.php?form=2`, { form: { key: demo.id, command: name, var1, hash: commandHash(demo.id, name, var1, demo.secret), ...extra } }), name).json<T>();
+  const verify = async (ref: string) => (await command<{ transaction_details: Record<string, { status: string; mihpayid: string }> }>('verify_payment', ref)).transaction_details[ref];
+  return {
+    gateway: 'payu',
+    async createOrder(ref, amount) {
+      const fields = { key: demo.id, txnid: ref, amount: paiseToRupeeString(amount), productinfo: 'compat', firstname: 'Compat', email: 'compat@example.com', phone: '9999999999', surl: 'http://localhost:3000/s', furl: 'http://localhost:3000/f' };
+      const response = await request(`${base}/_payment`, { form: { ...fields, hash: requestHash(fields, demo.secret) } });
+      if (response.status !== 303) throw new Error(`_payment failed with HTTP ${response.status}`);
+      pages.set(ref, response.headers.get('location') ?? '');
+    },
+    pay: (ref, outcome, method) => payHosted(base, pages.get(ref) ?? '', outcome, method),
+    async status(ref) {
+      return normalizePayu((await verify(ref))?.status);
+    },
+    async refund(ref, refundRef, amount) {
+      const mihpayid = (await verify(ref))?.mihpayid ?? '';
+      const body = await command<{ status: number; request_id?: string; msg: string }>('cancel_refund_transaction', mihpayid, { var2: refundRef, var3: paiseToRupeeString(amount) });
+      if (body.status !== 1 || !body.request_id) throw new Error(`refund failed: ${body.msg}`);
+      requestIds.set(refundRef, body.request_id);
+    },
+    async refundStatus(_ref, refundRef) {
+      const id = requestIds.get(refundRef) ?? '';
+      const body = await command<{ transaction_details: Record<string, Record<string, { status: string }>> }>('check_action_status', id);
+      return normalizeRefund(body.transaction_details[id]?.[id]?.status ?? 'pending');
+    },
+  };
+}
+
+export function paytmDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.paytm;
+  const mid = demo.id;
+  const tokens = new Map<string, string>();
+  const signed = async <T>(path: string, body: object) => expectOk(await request(`${base}${path}`, { json: { body, head: { signature: generateSignature(JSON.stringify(body), demo.secret) } } }), path).json<{ body: T }>().body;
+  const status = (ref: string) => signed<{ resultInfo: { resultStatus: string; resultCode: string }; txnId?: string }>('/v3/order/status', { mid, orderId: ref });
+  return {
+    gateway: 'paytm',
+    async createOrder(ref, amount) {
+      const body = { requestType: 'Payment', mid, websiteName: 'WEBSTAGING', orderId: ref, txnAmount: { value: paiseToRupeeString(amount), currency: 'INR' }, userInfo: { custId: 'compat_1' } };
+      const result = await signed<{ txnToken?: string; resultInfo: { resultMsg: string } }>(`/theia/api/v1/initiateTransaction?mid=${mid}&orderId=${ref}`, body);
+      if (!result.txnToken) throw new Error(`initiateTransaction failed: ${result.resultInfo.resultMsg}`);
+      tokens.set(ref, result.txnToken);
+    },
+    pay: (ref, outcome, method) => payHosted(base, `/_sandpay/pay/paytm/${tokens.get(ref) ?? ''}`, outcome, method),
+    async status(ref) {
+      const { resultInfo } = await status(ref);
+      return normalizePaytm(resultInfo.resultStatus, resultInfo.resultCode);
+    },
+    async refund(ref, refundRef, amount) {
+      const { txnId } = await status(ref);
+      const result = await signed<{ resultInfo: { resultStatus: string; resultMsg: string } }>('/refund/apply', { mid, txnType: 'REFUND', orderId: ref, txnId, refId: refundRef, refundAmount: paiseToRupeeString(amount) });
+      if (result.resultInfo.resultStatus === 'TXN_FAILURE') throw new Error(`refund failed: ${result.resultInfo.resultMsg}`);
+    },
+    async refundStatus(ref, refundRef) {
+      return normalizeRefund((await signed<{ resultInfo: { resultStatus: string } }>('/v2/refund/status', { mid, orderId: ref, refId: refundRef })).resultInfo.resultStatus);
+    },
+  };
+}
+
+export const DRIVERS: Record<GatewayId, (base: string) => Driver> = {
+  razorpay: razorpayDriver,
+  phonepe: phonepeDriver,
+  cashfree: cashfreeDriver,
+  payu: payuDriver,
+  paytm: paytmDriver,
+};
