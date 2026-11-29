@@ -2,7 +2,7 @@
 // checks the receiver verifies every webhook and maps it to the same model.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { after, before, test } from 'node:test';
+import { afterAll as after, beforeAll as before, test } from 'vitest';
 import PaytmChecksum from 'paytmchecksum';
 import { createSandPay } from '@sandpay/server';
 import { createReceiver } from './webhooks.js';

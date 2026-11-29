@@ -6,7 +6,7 @@
   "description": "One Node server that receives and verifies webhooks from Razorpay, PhonePe, Cashfree, PayU and Paytm, and maps them to one payment model.",
   "scripts": {
     "start": "node webhooks.js",
-    "test": "node --test webhooks.test.js"
+    "test": "cd ../.. && vitest run examples/multi-gateway"
   },
   "dependencies": {
     "paytmchecksum": "^1.5.1"
