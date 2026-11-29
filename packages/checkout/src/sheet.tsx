@@ -9,7 +9,21 @@ const METHODS: { id: Method; label: string }[] = [
   { id: 'card', label: 'Card' },
   { id: 'netbanking', label: 'Netbanking' },
   { id: 'wallet', label: 'Wallet' },
+  { id: 'emi', label: 'EMI' },
+  { id: 'cardless_emi', label: 'Cardless EMI' },
+  { id: 'paylater', label: 'Pay Later' },
+  { id: 'bank_transfer', label: 'Bank transfer' },
+  { id: 'app', label: 'Apps' },
 ];
+
+/** What the fake customer "picks" for methods with a lender or app; shown under the tabs. */
+export const METHOD_DEFAULTS: Partial<Record<Method, { provider?: string; emi_months?: number; note: string }>> = {
+  emi: { emi_months: 6, note: 'Pays with a test credit card on a 6-month EMI.' },
+  cardless_emi: { provider: 'zestmoney', emi_months: 3, note: 'Pays with ZestMoney cardless EMI, 3 months.' },
+  paylater: { provider: 'lazypay', note: 'Pays later with LazyPay.' },
+  bank_transfer: { note: 'Simulates an IMPS transfer to a virtual account.' },
+  app: { provider: 'cred', note: 'Pays with CRED Pay.' },
+};
 
 export function formatMoney(amount: number, currency: string): string {
   try {
@@ -88,6 +102,8 @@ export function Sheet({ options, api, onSuccess, onFailure, onDismiss }: SheetPr
         ...(options.prefill?.email && { email: options.prefill.email }),
         ...(options.prefill?.contact && { contact: options.prefill.contact }),
         ...(method === 'upi' && options.prefill?.vpa && { vpa: options.prefill.vpa }),
+        ...(METHOD_DEFAULTS[method]?.provider && { provider: METHOD_DEFAULTS[method]?.provider }),
+        ...(METHOD_DEFAULTS[method]?.emi_months && { emiMonths: METHOD_DEFAULTS[method]?.emi_months }),
       });
       if (isFailure(response)) {
         setProblem(`Payment failed: ${response.error.description}`);
@@ -145,6 +161,7 @@ export function Sheet({ options, api, onSuccess, onFailure, onDismiss }: SheetPr
           ))}
         </div>
         <div class="sp-body" role="tabpanel" aria-busy={busy}>
+          {METHOD_DEFAULTS[method] && <p class="sp-desc">{METHOD_DEFAULTS[method]?.note}</p>}
           {problem && (
             <div class="sp-alert" role="alert">
               {problem}

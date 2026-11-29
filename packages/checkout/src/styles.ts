@@ -34,7 +34,7 @@ export const STYLES = `
 .sp-id { padding: 2px 20px 12px; color: var(--sp-muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
 .sp-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .sp-copy { border: 1px solid var(--sp-border); background: var(--sp-surface); border-radius: 4px; font-size: 11px; padding: 1px 6px; cursor: pointer; color: var(--sp-ink); }
-.sp-tabs { display: flex; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--sp-border); overflow-x: auto; }
+.sp-tabs { display: flex; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--sp-border); overflow-x: auto; scrollbar-width: thin; white-space: nowrap; }
 .sp-tab {
   border: 0; background: transparent; padding: 10px 10px; cursor: pointer; color: var(--sp-muted); font: inherit;
   border-bottom: 2px solid transparent; white-space: nowrap;

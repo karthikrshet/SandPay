@@ -1,6 +1,6 @@
 // The subset of the checkout options contract SandPay honours.
 
-export type Method = 'upi' | 'card' | 'netbanking' | 'wallet';
+export type Method = 'upi' | 'card' | 'netbanking' | 'wallet' | 'emi' | 'cardless_emi' | 'paylater' | 'bank_transfer' | 'app';
 
 export interface SuccessResponse {
   razorpay_payment_id: string;
