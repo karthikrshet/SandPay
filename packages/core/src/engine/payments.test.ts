@@ -202,3 +202,22 @@ describe('pending payments', () => {
     expect(payments.resolvePendingPayment(pending.id, { kind: 'success' }).status).toBe('authorized');
   });
 });
+
+describe('every payment method', () => {
+  it('records method details only for the methods they belong to', () => {
+    const { orders, payments } = setup();
+    const pay = (input: Omit<Parameters<typeof payments.attemptPayment>[0], 'orderId' | 'outcome'>) =>
+      payments.attemptPayment({ orderId: orders.createOrder({ amount: 1000 }).id, outcome: { kind: 'success' }, ...input });
+    expect(pay({ method: 'upi', vpa: 'a1@ybl', upiFlow: 'collect' })).toMatchObject({ vpa: 'a1@ybl', upiFlow: 'collect', cardId: null });
+    expect(pay({ method: 'emi', cardNetwork: 'Visa', cardType: 'credit', emiMonths: 6 })).toMatchObject({ cardNetwork: 'Visa', cardType: 'credit', emiMonths: 6 });
+    expect(pay({ method: 'emi' }).cardId).toMatch(/^card_/);
+    expect(pay({ method: 'cardless_emi', provider: 'zestmoney', emiMonths: 3 })).toMatchObject({ provider: 'zestmoney', emiMonths: 3, cardId: null });
+    expect(pay({ method: 'paylater', provider: 'lazypay' })).toMatchObject({ provider: 'lazypay' });
+    expect(pay({ method: 'app', provider: 'cred' })).toMatchObject({ provider: 'cred' });
+    expect(pay({ method: 'bank_transfer', bank: 'HDFC' })).toMatchObject({ bank: 'HDFC' });
+    const card = pay({ method: 'card', provider: 'lazypay', upiFlow: 'qr', emiMonths: 3 });
+    expect(card).not.toHaveProperty('provider');
+    expect(card).not.toHaveProperty('upiFlow');
+    expect(card).not.toHaveProperty('emiMonths');
+  });
+});

@@ -1,4 +1,4 @@
-import type { Notes, Paise, Payment, PaymentError, PaymentMethod } from '../entities/index.ts';
+import type { CardType, Notes, Paise, Payment, PaymentError, PaymentMethod, UpiFlow } from '../entities/index.ts';
 import { assertTransition } from '../machines/index.ts';
 import { computeFee } from '../money/index.ts';
 import type { EngineContext } from './context.ts';
@@ -26,7 +26,15 @@ export interface PaymentAttemptInput {
   vpa?: string | null;
   bank?: string | null;
   wallet?: string | null;
+  upiFlow?: UpiFlow;
+  cardNetwork?: string;
+  cardType?: CardType;
+  /** Lender or app for cardless_emi, paylater and app. */
+  provider?: string;
+  emiMonths?: number;
 }
+
+const usesCard = (method: PaymentMethod): boolean => method === 'card' || method === 'emi';
 
 export interface PaymentFilter {
   orderId?: string;
@@ -136,10 +144,15 @@ export function createPaymentOps(ctx: EngineContext, orders: OrderOps) {
         description: input.description ?? null,
         email: input.email ?? null,
         contact: input.contact ?? null,
-        bank: input.method === 'netbanking' ? (input.bank ?? null) : null,
+        bank: input.method === 'netbanking' || input.method === 'bank_transfer' ? (input.bank ?? null) : null,
         wallet: input.method === 'wallet' ? (input.wallet ?? null) : null,
         vpa: input.method === 'upi' ? (input.vpa ?? null) : null,
-        cardId: input.method === 'card' ? ctx.newId('card') : null,
+        cardId: usesCard(input.method) ? ctx.newId('card') : null,
+        ...(input.method === 'upi' && input.upiFlow && { upiFlow: input.upiFlow }),
+        ...(usesCard(input.method) && input.cardNetwork && { cardNetwork: input.cardNetwork }),
+        ...(usesCard(input.method) && input.cardType && { cardType: input.cardType }),
+        ...((input.method === 'cardless_emi' || input.method === 'paylater' || input.method === 'app') && input.provider && { provider: input.provider }),
+        ...((input.method === 'emi' || input.method === 'cardless_emi') && input.emiMonths && { emiMonths: input.emiMonths }),
         amountRefunded: 0,
         refundStatus: null,
         fee: null,
