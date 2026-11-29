@@ -23,22 +23,36 @@ export function banner(input: { version: string; url: string; dashboardUrl: stri
     '',
     `${style.amber('●')} ${style.bold(`SandPay ${input.version}`)} ${style.dim('— test mode, no real money moves')}`,
     '',
-    row('API', `${style.blue(`${url}/v1`)}  ${style.dim('(set your SDK base URL to')} ${url}${style.dim(')')}`),
-    row('Checkout', `${url}/v1/checkout.js`),
     row('Dashboard', style.blue(input.dashboardUrl)),
+    '',
   ];
+  // One line per gateway: where its SDK should point.
+  const gateways: Record<string, [string, string]> = {
+    razorpay: ['Razorpay', `${url}/v1  ${style.dim('checkout.js:')} ${url}/v1/checkout.js`],
+    phonepe: ['PhonePe', `${url}/apis/pg-sandbox  ${style.dim('client SANDPAYTEST_CLIENT')}`],
+    cashfree: ['Cashfree', `${url}/pg  ${style.dim('app TEST_SANDPAY_APP_ID')}`],
+    payu: ['PayU', `${url}/_payment  ${style.dim('key sp_test_key')}`],
+    paytm: ['Paytm', `${url}/theia/api/v1  ${style.dim('MID SANDPAYTEST0000001')}`],
+  };
+  for (const id of config.gateways ?? ['razorpay']) {
+    const [label, value] = gateways[id] ?? [id, url];
+    lines.push(row(label, style.blue(value)));
+  }
+  lines.push('');
   for (const key of config.keys) {
     // The shipped demo secret is public; anything else the user configured is masked.
     lines.push(row('Key', `${key.keyId}  ${style.dim('secret')} ${key.keySecret === DEMO_SECRET ? key.keySecret : '••••••••'}`));
   }
   if (config.webhooks.length === 0) lines.push(row('Webhooks', style.dim('none — add with --webhook http://127.0.0.1:3000/webhooks')));
   for (const hook of config.webhooks) lines.push(row('Webhook', `${hook.url}  ${style.dim(hook.events?.join(', ') ?? 'all events')}`));
+  for (const hook of config.webhooks) if (hook.gateway && hook.gateway !== 'razorpay') lines.push(row('', style.dim(`↳ ${hook.url} receives ${hook.gateway} webhooks`)));
+  if (config.odds) lines.push(row('Simulator', `success ${config.odds.success} · pending ${config.odds.pending} · failure ${config.odds.failure}`));
   if (config.persist) lines.push(row('Data', config.persist));
   if (config.seed) lines.push(row('Seed', config.seed));
   if (input.generatedPassword) lines.push(row('Password', `${input.generatedPassword}  ${style.dim('(generated dashboard password)')}`));
   if (config.allowPublic) {
     lines.push('', style.red(`  WARNING: listening on ${config.host}. Anyone who can reach this address can use SandPay.`), style.red('  It is a test tool: never put it on the public internet.'));
   }
-  lines.push('', style.dim('  Independent project, not affiliated with Razorpay. Press Ctrl+C to stop.'), '');
+  lines.push('', style.dim('  Independent project, not affiliated with any gateway. Press Ctrl+C to stop.'), '');
   return lines.join('\n');
 }

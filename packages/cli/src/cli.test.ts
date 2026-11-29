@@ -151,3 +151,17 @@ describe('banner', () => {
     expect(text).toContain('\u001b[31m  WARNING');
   });
 });
+
+describe('multi-gateway banner', () => {
+  it('prints one base URL per enabled gateway and the simulator odds', async () => {
+    const { resolveConfig } = await import('@sandpay/server');
+    const config = resolveConfig({ gateways: ['phonepe', 'paytm'], odds: { success: 1, pending: 1, failure: 0 }, webhooks: [{ url: 'http://localhost:3000/pp', secret: 'u:p', gateway: 'phonepe' }] });
+    const text = banner({ version: '1.0.0', url: 'http://127.0.0.1:4010', dashboardUrl: 'http://127.0.0.1:4010/?token=t', config }, createStyle(false));
+    expect(text).toContain('PhonePe');
+    expect(text).toContain('http://127.0.0.1:4010/apis/pg-sandbox');
+    expect(text).toContain('http://127.0.0.1:4010/theia/api/v1');
+    expect(text).not.toContain('/pg  ');
+    expect(text).toContain('receives phonepe webhooks');
+    expect(text).toContain('success 1 · pending 1 · failure 0');
+  });
+});
