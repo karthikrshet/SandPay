@@ -3,7 +3,7 @@
 // form or a result page); this module handles rendering, input and the payment attempt.
 import formbody from '@fastify/formbody';
 import { EngineError, type Engine, type GatewayId, type Order, type Payment, type PaymentMethod } from '@sandpay/core';
-import { HOSTED_PAGE_CSP, resolveOutcome, rollOutcome, type OutcomeOdds, type TestOutcome } from '@sandpay/gateway-kit';
+import { chaosOf, findOutcome, HOSTED_PAGE_CSP, resolveOutcome, rollOutcome, type OutcomeOdds, type TestOutcome } from '@sandpay/gateway-kit';
 import { isValidVpa } from '@sandpay/upi';
 import type { FastifyInstance, FastifyPluginCallback, FastifyReply, FastifyRequest } from 'fastify';
 import { AUTOPOST_SCRIPT, PAY_CSS, PAY_SCRIPT } from './assets.ts';
@@ -104,13 +104,23 @@ export async function registerHostedCheckout(app: FastifyInstance, options: Host
       if (method === 'upi' && vpa && !isValidVpa(vpa)) return html(reply, 400, page(session, request.params.token, 'That UPI ID does not look right. Try success@sandpay.'));
 
       const odds = options.odds?.() ?? null;
-      const outcome =
+      const chosen =
         form.outcome === 'auto' && odds && options.random
           ? rollOutcome(odds, options.random)
           : resolveOutcome({ outcomeId: form.outcome ?? 'success', method, vpa, cardNumber: form.card_number ?? null });
+      // pending / late_success: whatever the customer does, the bank does not answer yet.
+      // A cancel still cancels, as it would in the real app.
+      const chaos = chaosOf(session.order);
+      const holdBack = (chaos === 'pending' || chaos === 'late_success') && chosen.id !== 'cancelled';
+      const outcome = holdBack ? (findOutcome('pending') ?? chosen) : chosen;
 
       let payment: Payment;
       try {
+        // double_payment: another attempt (the customer retried in a second app) is
+        // authorized just before this one captures. The merchant must refund or void it.
+        if (chaos === 'double_payment' && outcome.id === 'success') {
+          engine.attemptPayment({ orderId: session.order.id, method: 'upi', outcome: { kind: 'authorize_only' }, vpa: vpa ?? 'success@sandpay' });
+        }
         payment = engine.attemptPayment({
           orderId: session.order.id,
           method,
