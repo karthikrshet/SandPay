@@ -17,9 +17,25 @@ export interface ApiFaults {
   serverErrorRate: number;
   /** Extra latency for every API request, in ms. */
   delayMs: number;
+  /** Probability (0–1) of dropping the connection without any response (network failure). */
+  resetRate?: number;
 }
 
-export const NO_API_FAULTS: ApiFaults = { rateLimitRate: 0, serverErrorRate: 0, delayMs: 0 };
+export const NO_API_FAULTS: ApiFaults = { rateLimitRate: 0, serverErrorRate: 0, delayMs: 0, resetRate: 0 };
+
+export type ApiFaultKind = 'reset' | 'rate_limit' | 'server_error';
+
+/**
+ * Rolls the configured API faults for one request, most severe first. Providers turn the
+ * result into their own error envelope (or destroy the socket for a reset).
+ */
+export function pickApiFault(faults: ApiFaults, random: { next(): number }): ApiFaultKind | null {
+  const roll = (rate: number | undefined) => (rate ?? 0) > 0 && random.next() < (rate ?? 0);
+  if (roll(faults.resetRate)) return 'reset';
+  if (roll(faults.rateLimitRate)) return 'rate_limit';
+  if (roll(faults.serverErrorRate)) return 'server_error';
+  return null;
+}
 
 export interface ProviderContext {
   engine: Engine;
