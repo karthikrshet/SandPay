@@ -118,3 +118,39 @@ describe('chaos presets on the pay page', () => {
     expect(engine.getOrder(order.id).status).toBe('paid');
   });
 });
+
+describe('every payment method on the pay page', () => {
+  it('records the details of each method', async () => {
+    const cases: [Record<string, string>, Record<string, unknown>][] = [
+      [{ method: 'upi', upi_flow: 'collect', vpa: 'k1@okicici' }, { method: 'upi', upiFlow: 'collect', vpa: 'k1@okicici' }],
+      [{ method: 'card', card_network: 'RuPay', card_type: 'debit', card_number: '4111111111111111' }, { method: 'card', cardNetwork: 'RuPay', cardType: 'debit' }],
+      [{ method: 'emi', emi_card_network: 'Visa', emi_months: '9' }, { method: 'emi', emiMonths: 9, cardType: 'credit' }],
+      [{ method: 'netbanking', bank: 'SBIN' }, { method: 'netbanking', bank: 'SBIN' }],
+      [{ method: 'wallet', wallet: 'amazonpay' }, { method: 'wallet', wallet: 'amazonpay' }],
+      [{ method: 'cardless_emi', cardless_provider: 'zestmoney', cardless_months: '6' }, { method: 'cardless_emi', provider: 'zestmoney', emiMonths: 6 }],
+      [{ method: 'paylater', paylater_provider: 'simpl' }, { method: 'paylater', provider: 'simpl' }],
+      [{ method: 'bank_transfer', transfer_bank: 'ICIC', transfer_mode: 'NEFT' }, { method: 'bank_transfer', bank: 'ICIC', notes: { transfer_mode: 'NEFT' } }],
+      [{ method: 'app', app_provider: 'cred' }, { method: 'app', provider: 'cred' }],
+    ];
+    for (const [form, expected] of cases) {
+      const { pay, engine } = await setup();
+      await pay({ outcome: 'success', ...form });
+      expect(engine.listPayments()[0]).toMatchObject({ status: 'captured', ...expected });
+    }
+  });
+
+  it('falls back to safe defaults for junk input', async () => {
+    const { pay, engine } = await setup();
+    await pay({ method: 'cash', outcome: 'success' });
+    expect(engine.listPayments()[0]?.method).toBe('upi');
+    const second = await setup();
+    await second.pay({ method: 'emi', emi_months: '999', emi_card_type: 'gold' });
+    expect(second.engine.listPayments()[0]).toMatchObject({ emiMonths: 3, cardType: 'credit' });
+  });
+
+  it('applies magic card numbers to EMI payments too', async () => {
+    const { pay, engine } = await setup();
+    await pay({ method: 'emi', outcome: 'success', emi_card_number: '4000000000000002' });
+    expect(engine.listPayments()[0]?.error?.reason).toBe('insufficient_funds');
+  });
+});

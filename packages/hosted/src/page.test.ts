@@ -11,7 +11,8 @@ describe('hosted pay page', () => {
     expect(html).toContain('PhonePe sandbox');
     expect(html).toContain('₹499.00');
     expect(html).toContain('Chai &amp; Co');
-    for (const method of ['upi', 'card', 'netbanking', 'wallet']) expect(html).toContain(`data-method="${method}"`);
+    for (const method of ['upi', 'card', 'netbanking', 'wallet', 'emi', 'cardless_emi', 'paylater', 'bank_transfer', 'app']) expect(html).toContain(`data-method="${method}"`);
+    for (const option of ['ZestMoney', 'LazyPay', 'CRED Pay', 'NEFT', 'RuPay', 'Amazon Pay', 'Punjab National Bank']) expect(html).toContain(option);
     expect(html).toContain('upi://pay?pa=merchant%40sandpay');
     expect(html).toContain('<svg class="sp-qr"');
   });
