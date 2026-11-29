@@ -37,7 +37,7 @@ test('dashboard shows the order timeline and replays a webhook', async ({ page }
 test('every dashboard screen passes axe', async ({ page }) => {
   await page.goto(`${SANDPAY}/?token=e2e-dashboard-token`);
   const problems = [];
-  for (const path of ['/', '/orders', '/payments', '/links', '/subscriptions', '/settlements', '/webhooks', '/scenarios', '/time', '/settings']) {
+  for (const path of ['/', '/gateways', '/orders', '/payments', '/links', '/subscriptions', '/settlements', '/webhooks', '/scenarios', '/time', '/settings']) {
     await page.goto(`${SANDPAY}${path}`);
     await page.locator('main h1').waitFor({ state: 'attached' });
     await page.waitForLoadState('networkidle');
