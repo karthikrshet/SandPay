@@ -12,11 +12,12 @@
   --color-sp-surface: #FFFFFF;
   --color-sp-canvas: #F3F6FB;
   --color-sp-border: #E1E7F1;
-  --color-gw-razorpay: #305EFF;
+  /* Gateway chip colours, dark enough for AA contrast as text on their own 10% tint. */
+  --color-gw-razorpay: #2040C8;
   --color-gw-phonepe: #5F259F;
-  --color-gw-cashfree: #6933D3;
-  --color-gw-payu: #6B8E00;
-  --color-gw-paytm: #00739D;
+  --color-gw-cashfree: #5427B0;
+  --color-gw-payu: #4A6400;
+  --color-gw-paytm: #005A7A;
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
