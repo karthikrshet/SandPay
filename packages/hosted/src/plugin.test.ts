@@ -103,6 +103,14 @@ describe('chaos presets on the pay page', () => {
     }
   });
 
+  it('schedules late_success payments to succeed later', async () => {
+    const { pay, engine, order } = await setup();
+    engine.updateOrderMeta(order.id, { chaos: 'late_success' });
+    await pay({ method: 'upi', outcome: 'success' });
+    expect(Number(engine.listPayments()[0]?.notes.sandpay_resolve_at)).toBe(engine.now() + 30);
+    expect(engine.listPayments()[0]?.notes.sandpay_resolve_outcome).toBe('success');
+  });
+
   it('still lets the customer cancel a held-back payment', async () => {
     const { pay, engine, order } = await setup();
     engine.updateOrderMeta(order.id, { chaos: 'pending' });

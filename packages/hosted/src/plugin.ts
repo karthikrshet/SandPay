@@ -3,7 +3,7 @@
 // form or a result page); this module handles rendering, input and the payment attempt.
 import formbody from '@fastify/formbody';
 import { EngineError, isPaymentMethod, UPI_FLOWS, type CardType, type Engine, type GatewayId, type Order, type Payment, type PaymentAttemptInput, type UpiFlow } from '@sandpay/core';
-import { chaosOf, findOutcome, HOSTED_PAGE_CSP, resolveOutcome, rollOutcome, type OutcomeOdds, type TestOutcome } from '@sandpay/gateway-kit';
+import { chaosOf, findOutcome, HOSTED_PAGE_CSP, LATE_SUCCESS_AFTER_SECONDS, scheduleNotes, resolveOutcome, rollOutcome, type OutcomeOdds, type TestOutcome } from '@sandpay/gateway-kit';
 import { isValidVpa } from '@sandpay/upi';
 import type { FastifyInstance, FastifyPluginCallback, FastifyReply, FastifyRequest } from 'fastify';
 import { AUTOPOST_SCRIPT, PAY_CSS, PAY_SCRIPT } from './assets.ts';
@@ -154,7 +154,9 @@ export async function registerHostedCheckout(app: FastifyInstance, options: Host
         }
         const attempt: Omit<PaymentAttemptInput, 'orderId' | 'outcome'> & { cardNumber?: string | null } = { ...details };
         delete attempt.cardNumber;
-        payment = engine.attemptPayment({ ...attempt, orderId: session.order.id, outcome: outcome.outcome });
+        // late_success: the bank answers later with what the customer chose.
+        const schedule = chaos === 'late_success' && holdBack ? scheduleNotes(engine.now() + LATE_SUCCESS_AFTER_SECONDS, chosen.id === 'pending' ? 'success' : chosen.id) : {};
+        payment = engine.attemptPayment({ ...attempt, notes: { ...attempt.notes, ...schedule }, orderId: session.order.id, outcome: outcome.outcome });
       } catch (error) {
         if (error instanceof EngineError) return html(reply, 409, renderResultPage('fail', 'Payment not possible', error.message));
         throw error;
