@@ -62,3 +62,27 @@ describe('createEngine', () => {
     expect(second.listPayments()).toHaveLength(1);
   });
 });
+
+describe('beforeTick hooks', () => {
+  it('runs before due work on tick and advanceTime, and can be removed', () => {
+    const engine = createEngine({ clock: createManualClock(0), config: { refundDelaySeconds: { normal: 5, optimum: 1 } } });
+    const order = engine.createOrder({ amount: 100 });
+    const payment = engine.attemptPayment({ orderId: order.id, method: 'upi', outcome: { kind: 'success' } });
+    const refund = engine.createRefund(payment.id);
+    const seen: string[] = [];
+    const off = engine.beforeTick(() => {
+      seen.push(engine.getRefund(refund.id).status);
+      if (engine.getRefund(refund.id).status === 'pending' && engine.now() >= refund.processAt) {
+        engine.failRefund(refund.id);
+        return 1;
+      }
+    });
+    expect(engine.tick()).toBe(0);
+    expect(engine.advanceTime(5_000)).toBe(1);
+    expect(engine.getRefund(refund.id).status).toBe('failed');
+    expect(seen).toEqual(['pending', 'pending']);
+    off();
+    engine.tick();
+    expect(seen).toHaveLength(2);
+  });
+});

@@ -16,6 +16,11 @@ export interface Engine extends EngineBase, OrderOps, PaymentOps, RefundOps, Cus
   tick(): number;
   /** Moves emulator time forward (needs a controllable clock), then ticks. */
   advanceTime(ms: number): number;
+  /**
+   * Registers time-driven work that runs at the start of every tick (and so also after
+   * advanceTime), before refunds, links and subscriptions. Returns an unsubscribe function.
+   */
+  beforeTick(task: () => number | void): () => void;
 }
 
 const isControllable = (clock: EngineBase['clock']): clock is ControllableClock => 'advance' in clock;
@@ -44,12 +49,22 @@ export function createEngine(options: EngineOptions = {}): Engine {
     return captured;
   };
 
-  const tick = (): number => refunds.processDueRefunds() + paymentLinks.expireDuePaymentLinks() + subscriptions.chargeDueSubscriptions() + disputes.expireDueDisputes() + settlements.settleDue();
+  const beforeTasks = new Set<() => number | void>();
+  const runBefore = (): number => {
+    let count = 0;
+    for (const task of beforeTasks) count += task() ?? 0;
+    return count;
+  };
+  const tick = (): number => runBefore() + refunds.processDueRefunds() + paymentLinks.expireDuePaymentLinks() + subscriptions.chargeDueSubscriptions() + disputes.expireDueDisputes() + settlements.settleDue();
 
   // Two calls: Object.assign is only typed for up to three sources.
   const withOps = Object.assign(Object.assign(base, orders, payments), Object.assign(refunds, customers, paymentLinks), Object.assign(subscriptions, disputes, settlements));
   return Object.assign(withOps, {
     tick,
+    beforeTick(task: () => number | void): () => void {
+      beforeTasks.add(task);
+      return () => beforeTasks.delete(task);
+    },
     advanceTime(ms: number): number {
       const clock = base.clock;
       if (!isControllable(clock)) throw new EngineError('time_not_controllable', 'this engine uses the system clock; start it with a controllable clock');
