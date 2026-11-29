@@ -1,15 +1,8 @@
 // Cashfree wire formats: numeric ids, IST timestamps, payment groups and method objects.
 import type { Payment, PaymentMethod } from '@sandpay/core';
 
-const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-
 /** Cashfree ids are numbers; SandPay derives a stable 10-digit one from the engine id. */
-export function numericId(id: string): string {
-  const suffix = id.slice(id.indexOf('_') + 1);
-  let value = 0n;
-  for (const char of suffix) value = (value * 62n + BigInt(Math.max(0, ALPHABET.indexOf(char)))) % 9_000_000_000n;
-  return String(1_000_000_000n + value);
-}
+export { numericId } from '@sandpay/gateway-kit';
 
 /** "2026-11-29T23:59:01+05:30": Cashfree reports times in IST with an offset. */
 export function istTime(unixSeconds: number): string {
