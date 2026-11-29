@@ -1,0 +1,17 @@
+{
+  "name": "@sandpay/provider-razorpay",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@sandpay/core": "workspace:*",
+    "fastify": "^5.12.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "razorpay": "2.9.8"
+  }
+}
