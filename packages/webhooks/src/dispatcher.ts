@@ -19,6 +19,8 @@ export interface WebhookTarget {
 export interface EventFaults {
   drop?: boolean;
   duplicate?: boolean;
+  /** Hold every delivery for this event back, e.g. so a browser redirect wins the race. */
+  delayMs?: number;
 }
 
 export interface FaultConfig {
@@ -203,8 +205,9 @@ export function createDispatcher(options: DispatcherOptions) {
         const body = message.body;
         const notes: DeliveryNote[] = [];
         let dueAt = now;
-        if (faults.delayMs > 0) {
-          dueAt += faults.delayMs;
+        const delay = faults.delayMs + (chaos.delayMs ?? 0);
+        if (delay > 0) {
+          dueAt += delay;
           notes.push('delayed');
         }
         if (roll(faults.outOfOrderRate)) {

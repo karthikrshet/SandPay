@@ -81,5 +81,9 @@ describe('dispatcher in multi-gateway mode', () => {
     const deliveries = dispatcher.enqueue(order());
     expect(deliveries).toHaveLength(2);
     expect(deliveries[1]?.notes).toContain('duplicate');
+    chaos = { delayMs: 15_000 };
+    const [late] = dispatcher.enqueue(order());
+    expect(late?.notes).toContain('delayed');
+    expect(late?.nextAttemptAt).toBe(1_000_000 + 15_000);
   });
 });
