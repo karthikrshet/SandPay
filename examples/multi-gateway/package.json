@@ -1,0 +1,17 @@
+{
+  "name": "sandpay-example-multi-gateway",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "One Node server that receives and verifies webhooks from Razorpay, PhonePe, Cashfree, PayU and Paytm, and maps them to one payment model.",
+  "scripts": {
+    "start": "node webhooks.js",
+    "test": "node --test webhooks.test.js"
+  },
+  "dependencies": {
+    "paytmchecksum": "^1.5.1"
+  },
+  "devDependencies": {
+    "@sandpay/server": "workspace:*"
+  }
+}

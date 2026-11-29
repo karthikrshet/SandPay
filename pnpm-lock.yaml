@@ -73,6 +73,16 @@ importers:
         specifier: workspace:*
         version: link:../../packages/server
 
+  examples/multi-gateway:
+    dependencies:
+      paytmchecksum:
+        specifier: ^1.5.1
+        version: 1.5.1
+    devDependencies:
+      '@sandpay/server':
+        specifier: workspace:*
+        version: link:../../packages/server
+
   packages/checkout:
     dependencies:
       preact:
@@ -3096,6 +3106,9 @@ packages:
 
   path-to-regexp@8.4.2:
     resolution: {integrity: sha512-qRcuIdP69NPm4qbACK+aDogI5CBDMi1jKe0ry5rSQJz8JVLsC7jV8XpiJjGRLLol3N+R5ihGYcrPLTno6pAdBA==}
+
+  paytmchecksum@1.5.1:
+    resolution: {integrity: sha512-RnimtEcnP3b7FiakPYkyO416UubaUflG5e2HlM2UYhryZ9wXwoRZ5k8XEK4wxaK+d7qIzWDMFUo1LICgaU+J0A==}
 
   piccolore@0.1.3:
     resolution: {integrity: sha512-o8bTeDWjE086iwKrROaDf31K0qC/BENdm15/uH9usSC/uZjJOKb2YGiVHfLY4GhwsERiPI1jmwI2XrA7ACOxVw==}
@@ -7052,6 +7065,8 @@ snapshots:
       minipass: 7.1.3
 
   path-to-regexp@8.4.2: {}
+
+  paytmchecksum@1.5.1: {}
 
   piccolore@0.1.3: {}
 
