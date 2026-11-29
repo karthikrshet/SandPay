@@ -1,0 +1,38 @@
+// Test credentials per gateway. SandPay never talks to a real gateway, but a developer
+// could still paste production secrets into its config; each gateway's live-looking
+// credentials are refused so they never end up in logs or event files.
+import type { GatewayId } from '@sandpay/core';
+
+export interface GatewayCredential {
+  /** Public id: PhonePe client id, Cashfree app id, PayU key, Paytm MID. */
+  id: string;
+  /** Secret: PhonePe client secret, Cashfree secret key, PayU salt, Paytm merchant key. */
+  secret: string;
+  /** PhonePe client version / Paytm website name and similar extras. */
+  extra?: Record<string, string>;
+}
+
+/** Shipped demo credentials. Public on purpose: they only ever work against SandPay. */
+export const DEMO_CREDENTIALS: Readonly<Record<Exclude<GatewayId, 'razorpay'>, GatewayCredential>> = {
+  phonepe: { id: 'SANDPAYTEST_CLIENT', secret: 'sandpay_phonepe_secret', extra: { clientVersion: '1', merchantId: 'SANDPAYTESTMID', saltKey: 'sandpay-phonepe-salt', saltIndex: '1' } },
+  cashfree: { id: 'TEST_SANDPAY_APP_ID', secret: 'cfsk_ma_test_sandpay_secret' },
+  payu: { id: 'sp_test_key', secret: 'sp_test_salt' },
+  paytm: { id: 'SANDPAYTEST0000001', secret: 'sandpay_paytm_key', extra: { website: 'WEBSTAGING' } },
+};
+
+/** Rules that mark a credential as test-only, per gateway, with a message when it fails. */
+const TEST_RULES: Readonly<Record<Exclude<GatewayId, 'razorpay'>, { test: (c: GatewayCredential) => boolean; hint: string }>> = {
+  phonepe: { test: (c) => /TEST|SANDBOX|UAT/i.test(c.id), hint: 'PhonePe client ids must contain TEST, SANDBOX or UAT' },
+  cashfree: { test: (c) => c.id.startsWith('TEST') && !c.secret.includes('_prod_'), hint: 'Cashfree app ids must start with TEST and secrets must not be _prod_ keys' },
+  payu: { test: (c) => !/^prod/i.test(c.id), hint: 'PayU keys must not start with prod' },
+  paytm: { test: (c) => /TEST|STAG/i.test(c.id), hint: 'Paytm MIDs must contain TEST or STAG (staging MIDs do)' },
+};
+
+export function assertTestCredential(gateway: Exclude<GatewayId, 'razorpay'>, credential: GatewayCredential): void {
+  const rule = TEST_RULES[gateway];
+  if (!credential.id || !credential.secret) throw new Error(`${gateway}: credential id and secret are required`);
+  if (!rule.test(credential)) throw new Error(`${gateway}: ${credential.id.slice(0, 6)}… does not look like a test credential (${rule.hint})`);
+}
+
+/** "SANDPA…" — enough to tell keys apart in logs, never the whole id. */
+export const redactId = (id: string): string => (id.length <= 6 ? `${id.slice(0, 2)}…` : `${id.slice(0, 6)}…`);
