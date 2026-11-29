@@ -108,3 +108,26 @@ describe('isAllowedOrigin', () => {
     expect(isAllowedOrigin(origin)).toBe(false);
   });
 });
+
+describe('every Razorpay payment method', () => {
+  it('accepts EMI, cardless EMI, pay later, bank transfer and app payments', async () => {
+    for (const [method, extra] of [
+      ['emi', { emi_months: 6 }],
+      ['cardless_emi', { provider: 'zestmoney', emi_months: 3 }],
+      ['paylater', { provider: 'lazypay' }],
+      ['bank_transfer', { bank: 'HDFC' }],
+      ['app', { provider: 'cred' }],
+    ] as const) {
+      const { pay, engine } = await setup();
+      const body = (await pay({ scenario: 'success', method, ...extra })).json<{ razorpay_payment_id: string }>();
+      expect(engine.getPayment(body.razorpay_payment_id)).toMatchObject({ method, status: 'captured' });
+    }
+  });
+
+  it('shows the lender as provider in the payment entity', async () => {
+    const { pay, engine } = await setup();
+    const { razorpay_payment_id } = (await pay({ scenario: 'success', method: 'paylater', provider: 'simpl' })).json<{ razorpay_payment_id: string }>();
+    const { toWirePayment } = await import('../serializers.ts');
+    expect(toWirePayment(engine.getPayment(razorpay_payment_id))).toMatchObject({ method: 'paylater', provider: 'simpl' });
+  });
+});

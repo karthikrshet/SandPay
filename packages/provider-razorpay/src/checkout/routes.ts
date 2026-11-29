@@ -28,13 +28,16 @@ const paySchema = z.strictObject({
   key_id: z.string().min(1),
   order_id: z.string().min(1).optional(),
   subscription_id: z.string().min(1).optional(),
-  method: z.enum(['upi', 'card', 'netbanking', 'wallet']),
+  method: z.enum(['upi', 'card', 'netbanking', 'wallet', 'emi', 'cardless_emi', 'paylater', 'bank_transfer', 'app']),
   scenario: z.string().min(1),
   email: z.string().max(254).optional(),
   contact: z.string().max(20).optional(),
   vpa: z.string().max(100).optional(),
   bank: z.string().max(20).optional(),
   wallet: z.string().max(20).optional(),
+  /** Lender or app for cardless_emi, paylater and app (zestmoney, lazypay, cred…). */
+  provider: z.string().max(30).optional(),
+  emi_months: z.number().int().min(1).max(60).optional(),
 });
 
 export const checkoutApi: FastifyPluginCallback<CheckoutApiOptions> = (app, options, done) => {
@@ -120,6 +123,8 @@ export const checkoutApi: FastifyPluginCallback<CheckoutApiOptions> = (app, opti
       vpa: body.vpa ?? null,
       bank: body.bank ?? null,
       wallet: body.wallet ?? null,
+      ...(body.provider && { provider: body.provider }),
+      ...(body.emi_months && { emiMonths: body.emi_months }),
     });
 
     if (payment.status === 'failed' && payment.error) {
