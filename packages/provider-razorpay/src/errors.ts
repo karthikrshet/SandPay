@@ -93,6 +93,7 @@ const DESCRIPTIONS: Record<EngineErrorReason, string> = {
   subscription_ended: 'The subscription has already ended',
   dispute_not_open: 'The dispute cannot be changed in its current state',
   payment_not_failed: 'Only failed payments can be authorized late',
+  payment_not_pending: 'Only pending payments can be resolved',
 };
 
 export function fromEngineError(error: EngineError): ApiError {
