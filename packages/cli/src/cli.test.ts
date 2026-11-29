@@ -143,7 +143,7 @@ describe('banner', () => {
     const text = banner({ version: '0.1.0', url: 'http://127.0.0.1:4010', dashboardUrl: 'http://127.0.0.1:4010/?token=t', config: config as never }, createStyle(false));
     expect(text).toContain('sandpay_demo_secret');
     expect(text).not.toContain('my-real-test-secret');
-    expect(text).toContain('not affiliated with Razorpay');
+    expect(text).toContain('not affiliated with any gateway');
   });
 
   it('warns loudly on public binding', () => {
