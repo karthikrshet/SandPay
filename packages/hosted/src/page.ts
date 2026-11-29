@@ -71,7 +71,7 @@ export function renderPayPage(input: PayPageInput): string {
 <title>Pay ${escapeHtml(formatInr(due))} · ${escapeHtml(label)} · SandPay</title>
 <link rel="stylesheet" href="/_sandpay/pay/assets/pay.css"></head>
 <body>
-<div class="sp-test" role="note">TEST MODE · SandPay ${escapeHtml(label)} emulator · no real money moves</div>
+<header class="sp-test">TEST MODE · SandPay ${escapeHtml(label)} emulator · no real money moves</header>
 <div class="sp-shell">
 <aside class="sp-side">
 <div class="sp-brand"><span class="sp-logo" aria-hidden="true">S</span>SandPay</div>
@@ -124,7 +124,7 @@ export function renderResultPage(kind: ResultKind, title: string, detail: string
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} · SandPay</title>
 <link rel="stylesheet" href="/_sandpay/pay/assets/pay.css"></head>
-<body><div class="sp-test" role="note">TEST MODE · SandPay · no real money moves</div>
+<body><header class="sp-test">TEST MODE · SandPay · no real money moves</header>
 <main class="sp-card"><div class="sp-status sp-status-${kind}" aria-hidden="true">${icon}</div>
 <h1>${escapeHtml(title)}</h1><p class="sp-muted" data-testid="result">${escapeHtml(detail)}</p></main></body></html>`;
 }
