@@ -9,7 +9,9 @@
   },
   "dependencies": {
     "@sandpay/core": "workspace:*",
-    "@sandpay/gateway-kit": "workspace:*"
+    "@sandpay/gateway-kit": "workspace:*",
+    "@sandpay/provider-paytm": "workspace:*",
+    "@sandpay/provider-payu": "workspace:*"
   },
   "devDependencies": {
     "@sandpay/server": "workspace:*"

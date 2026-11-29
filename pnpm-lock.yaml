@@ -111,6 +111,25 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
 
+  packages/compat:
+    dependencies:
+      '@sandpay/core':
+        specifier: workspace:*
+        version: link:../core
+      '@sandpay/gateway-kit':
+        specifier: workspace:*
+        version: link:../gateway-kit
+      '@sandpay/provider-paytm':
+        specifier: workspace:*
+        version: link:../provider-paytm
+      '@sandpay/provider-payu':
+        specifier: workspace:*
+        version: link:../provider-payu
+    devDependencies:
+      '@sandpay/server':
+        specifier: workspace:*
+        version: link:../server
+
   packages/core:
     devDependencies:
       fast-check:
