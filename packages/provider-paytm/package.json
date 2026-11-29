@@ -1,0 +1,17 @@
+{
+  "name": "@sandpay/provider-paytm",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SandPay's Paytm Payment Gateway emulator: initiateTransaction, showPaymentPage, AES checksums, order status, refunds and callbacks.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fastify/formbody": "^8.0.2",
+    "@sandpay/core": "workspace:*",
+    "@sandpay/gateway-kit": "workspace:*",
+    "@sandpay/hosted": "workspace:*",
+    "fastify": "^5.12.7"
+  }
+}
