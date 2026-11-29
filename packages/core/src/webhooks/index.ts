@@ -7,6 +7,8 @@ export interface WebhookMessage {
   name: string;
   /** JSON body to send. Serialised once so the signature covers the exact bytes. */
   payload: unknown;
+  /** Exact body for non-JSON webhooks (PayU and Paytm post urlencoded forms). */
+  rawBody?: string;
 }
 
 export interface WebhookFormat {
