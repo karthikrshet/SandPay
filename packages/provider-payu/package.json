@@ -1,0 +1,17 @@
+{
+  "name": "@sandpay/provider-payu",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SandPay's PayU India emulator: _payment form posts with SHA-512 hashes, surl/furl returns, verify_payment, refunds and webhooks.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fastify/formbody": "^8.0.2",
+    "@sandpay/core": "workspace:*",
+    "@sandpay/gateway-kit": "workspace:*",
+    "@sandpay/hosted": "workspace:*",
+    "fastify": "^5.12.7"
+  }
+}

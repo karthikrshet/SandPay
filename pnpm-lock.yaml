@@ -199,6 +199,24 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/provider-payu:
+    dependencies:
+      '@fastify/formbody':
+        specifier: ^8.0.2
+        version: 8.0.2
+      '@sandpay/core':
+        specifier: workspace:*
+        version: link:../core
+      '@sandpay/gateway-kit':
+        specifier: workspace:*
+        version: link:../gateway-kit
+      '@sandpay/hosted':
+        specifier: workspace:*
+        version: link:../hosted
+      fastify:
+        specifier: ^5.12.7
+        version: 5.12.7
+
   packages/provider-phonepe:
     dependencies:
       '@fastify/formbody':
