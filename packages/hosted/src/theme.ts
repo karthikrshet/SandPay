@@ -3,16 +3,17 @@
 // but always SandPay's own wordmark and a TEST MODE banner, never a gateway's logo.
 
 export const TOKENS = {
-  navy: '#072654',
-  navyLight: '#0D3A7A',
-  blue: '#3395FF',
-  blueHover: '#2B84E8',
-  blueSoft: '#EAF3FF',
-  ink: '#0D1B3E',
-  muted: '#5B6B86',
-  line: '#E3E8F2',
+  navy: '#0C2651',
+  navyLight: '#163A78',
+  // Razorpay's current brand blue: white text on it passes WCAG AA (5:1), unlike #3395FF.
+  blue: '#305EFF',
+  blueHover: '#2448D6',
+  blueSoft: '#E8EEFF',
+  ink: '#0C2651',
+  muted: '#51627E',
+  line: '#E1E7F1',
   surface: '#FFFFFF',
-  canvas: '#F4F7FC',
+  canvas: '#F3F6FB',
   success: '#17A34A',
   warning: '#B45309',
   danger: '#D92D20',
@@ -24,7 +25,7 @@ export const TOKENS = {
 
 /** Gateway accent shown as a small chip so testers know which emulator they are on. */
 export const GATEWAY_ACCENTS: Readonly<Record<string, string>> = {
-  razorpay: '#3395FF',
+  razorpay: '#305EFF',
   phonepe: '#5F259F',
   cashfree: '#6933D3',
   payu: '#A6C307',
