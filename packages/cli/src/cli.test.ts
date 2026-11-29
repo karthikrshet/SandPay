@@ -8,7 +8,7 @@ import { banner, createStyle } from './banner.ts';
 import { HELP, main, VERSION, type Io, type Result } from './cli.ts';
 import { sessionPath } from './session.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'lp-home-'));
+const home = mkdtempSync(join(tmpdir(), 'sp-home-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 const io = () => {
@@ -128,6 +128,23 @@ describe('sandpay CLI', () => {
     expect(received).toEqual(['payment.authorized', 'payment.captured', 'order.paid']);
     expect(result.code).toBe(1);
     expect(r.out[0]).toContain('2/3 webhook(s) delivered');
+  });
+
+  it('runs the cross-gateway compatibility suite against a running server', async () => {
+    const s = io();
+    const started = await main(['start', '--port', '0', '-g', 'phonepe,cashfree'], s.io);
+    running.push(started);
+    const port = (started.server?.app.server.address() as AddressInfo).port;
+    const c = io();
+    expect((await main(['compat', '--port', String(port), '--scenario', 'success', '--scenario', 'pending'], c.io)).code).toBe(0);
+    const text = c.out.join('\n');
+    expect(text).toContain('phonepe');
+    expect(text).toContain('cashfree');
+    expect(text).not.toContain('razorpay ');
+    expect(text).toContain('4/4 passed');
+    const bad = io();
+    expect((await main(['compat', '--port', String(port), '-g', 'paytm'], bad.io)).code).toBe(2);
+    expect(bad.err.join('')).toContain('none of those gateways is enabled');
   });
 
   it('explains when no server is running', async () => {
