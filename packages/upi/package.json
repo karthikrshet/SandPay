@@ -1,0 +1,14 @@
+{
+  "name": "@sandpay/upi",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "UPI building blocks for SandPay: VPA validation, upi:// intent links and QR codes.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@sandpay/core": "workspace:*",
+    "qrcode-generator": "^2.0.4"
+  }
+}
