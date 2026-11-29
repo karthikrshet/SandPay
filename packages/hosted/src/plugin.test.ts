@@ -1,0 +1,94 @@
+import { createEngine, createRandom, type Order } from '@sandpay/core';
+import Fastify from 'fastify';
+import { describe, expect, it } from 'vitest';
+import { hostedAssets, registerHostedCheckout, sendResultPage } from './plugin.ts';
+
+const setup = async (odds: { success: number; pending: number; failure: number } | null = null) => {
+  const engine = createEngine({ seed: 'hosted' });
+  const app = Fastify();
+  const orders = new Map<string, Order>();
+  await app.register(hostedAssets);
+  await registerHostedCheckout(app, {
+    gateway: 'cashfree',
+    engine,
+    resolve: (token) => {
+      const order = orders.get(token);
+      return order ? { order: engine.getOrder(order.id), reference: order.receipt ?? order.id } : null;
+    },
+    complete: ({ reply, payment }) => sendResultPage(reply, payment),
+    odds: () => odds,
+    random: createRandom('hosted-odds'),
+  });
+  const order = engine.createOrder({ amount: 1000, receipt: 'cf_1', gateway: 'cashfree' });
+  orders.set('session_1', order);
+  const pay = (body: Record<string, string>) =>
+    app.inject({ method: 'POST', url: '/_sandpay/pay/cashfree/session_1', payload: new URLSearchParams(body).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+  return { app, engine, order, pay };
+};
+
+describe('hosted checkout routes', () => {
+  it('serves the page with a strict CSP', async () => {
+    const { app } = await setup();
+    const res = await app.inject('/_sandpay/pay/cashfree/session_1');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-security-policy']).toContain("script-src 'self'");
+    expect(res.headers['x-frame-options']).toBe('DENY');
+    expect(res.body).toContain('₹10.00');
+  });
+
+  it('answers 404 for unknown tokens', async () => {
+    const { app } = await setup();
+    expect((await app.inject('/_sandpay/pay/cashfree/nope')).statusCode).toBe(404);
+  });
+
+  it('serves the stylesheet and scripts', async () => {
+    const { app } = await setup();
+    for (const asset of ['pay.css', 'pay.js', 'autopost.js']) {
+      const res = await app.inject(`/_sandpay/pay/assets/${asset}`);
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+    }
+  });
+
+  it('captures a successful UPI payment', async () => {
+    const { pay, engine, order } = await setup();
+    const res = await pay({ method: 'upi', outcome: 'success', vpa: 'karthik@ybl' });
+    expect(res.body).toContain('Payment successful');
+    expect(engine.getOrder(order.id).status).toBe('paid');
+    expect(engine.listPayments()[0]).toMatchObject({ method: 'upi', vpa: 'karthik@ybl', gateway: 'cashfree' });
+  });
+
+  it('applies magic values and leaves pending payments pending', async () => {
+    const { pay, engine } = await setup();
+    const res = await pay({ method: 'upi', outcome: 'success', vpa: 'pending@sandpay' });
+    expect(res.body).toContain('Payment pending');
+    expect(engine.listPayments()[0]?.status).toBe('created');
+  });
+
+  it('records failures with a reason', async () => {
+    const { pay, engine } = await setup();
+    await pay({ method: 'card', outcome: 'success', card_number: '4000000000000002' });
+    expect(engine.listPayments()[0]?.error?.reason).toBe('insufficient_funds');
+  });
+
+  it('re-renders the page for an invalid UPI ID', async () => {
+    const { pay, engine } = await setup();
+    const res = await pay({ method: 'upi', vpa: 'not a vpa' });
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toContain('role="alert"');
+    expect(engine.listPayments()).toEqual([]);
+  });
+
+  it('uses the simulator odds for the Auto outcome', async () => {
+    const { pay, engine } = await setup({ success: 0, pending: 0, failure: 1 });
+    await pay({ method: 'netbanking', outcome: 'auto', bank: 'SBIN' });
+    expect(engine.listPayments()[0]).toMatchObject({ status: 'failed', bank: 'SBIN' });
+  });
+
+  it('refuses to charge an order that is already paid', async () => {
+    const { pay } = await setup();
+    await pay({ method: 'upi', outcome: 'success' });
+    const again = await pay({ method: 'upi', outcome: 'success' });
+    expect(again.statusCode).toBe(409);
+  });
+});
