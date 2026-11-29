@@ -2,6 +2,7 @@
 // them to one gateway's wire format (routes, errors, signatures, webhooks, checkout).
 // Generic over the HTTP app type so core does not depend on Fastify.
 import type { Engine } from '../engine/index.ts';
+import type { AnyEvent } from '../events/types.ts';
 import type { WebhookFormat } from '../webhooks/index.ts';
 
 export interface ProviderKey {
@@ -62,4 +63,16 @@ export interface Provider<App = unknown> {
   register(app: App, context: ProviderContext): Promise<void>;
   /** How domain events become this gateway's webhooks. */
   webhookFormat(context: ProviderContext): WebhookFormat;
+  /**
+   * Per-request webhook URLs for one event (Cashfree's order_meta.notify_url). Delivered in
+   * addition to the configured targets, signed with the gateway's scheme.
+   */
+  callbackTargets?(event: AnyEvent, context: ProviderContext): CallbackTarget[];
+}
+
+export interface CallbackTarget {
+  id: string;
+  url: string;
+  secret: string;
+  gateway: string;
 }
