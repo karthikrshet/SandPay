@@ -45,3 +45,21 @@ describe('order operations', () => {
     expect(base.events.at(-1)?.type).toBe('order.updated');
   });
 });
+
+describe('gateways and merchant references', () => {
+  it('keeps the gateway on non-Razorpay orders only', () => {
+    const engine = setup().orders;
+    expect(engine.createOrder({ amount: 100 }).gateway).toBeUndefined();
+    expect(engine.createOrder({ amount: 100, gateway: 'razorpay' }).gateway).toBeUndefined();
+    expect(engine.createOrder({ amount: 100, gateway: 'phonepe' }).gateway).toBe('phonepe');
+  });
+
+  it('finds orders by merchant reference within a gateway', () => {
+    const engine = setup().orders;
+    const phonepe = engine.createOrder({ amount: 100, receipt: 'MO-1', gateway: 'phonepe' });
+    const cashfree = engine.createOrder({ amount: 100, receipt: 'MO-1', gateway: 'cashfree' });
+    expect(engine.findOrderByReference('phonepe', 'MO-1')?.id).toBe(phonepe.id);
+    expect(engine.findOrderByReference('cashfree', 'MO-1')?.id).toBe(cashfree.id);
+    expect(engine.findOrderByReference('paytm', 'MO-1')).toBeUndefined();
+  });
+});

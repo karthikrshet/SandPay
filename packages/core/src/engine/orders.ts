@@ -1,4 +1,4 @@
-import type { Notes, Order, Paise } from '../entities/index.ts';
+import type { Gateway, Notes, Order, Paise } from '../entities/index.ts';
 import { isPaise } from '../money/index.ts';
 import type { EngineContext } from './context.ts';
 import { EngineError, notFound } from './errors.ts';
@@ -10,6 +10,8 @@ export interface CreateOrderInput {
   notes?: Notes;
   partialPayment?: boolean;
   autoCapture?: boolean | null;
+  /** The emulated gateway creating the order; Razorpay when omitted. */
+  gateway?: Gateway;
 }
 
 export const amountDue = (order: Order): Paise => order.amount - order.amountPaid;
@@ -45,10 +47,22 @@ export function createOrderOps(ctx: EngineContext) {
         attempts: 0,
         partialPayment: input.partialPayment ?? false,
         autoCapture: input.autoCapture ?? null,
+        ...(input.gateway && input.gateway !== 'razorpay' && { gateway: input.gateway }),
         createdAt: ctx.now(),
       };
       ctx.emit('order.created', { order });
       return order;
+    },
+
+    /**
+     * Finds an order by the merchant's own reference (Razorpay's receipt; PhonePe's
+     * merchantOrderId, Cashfree's order_id, PayU's txnid, Paytm's ORDER_ID), within one gateway.
+     */
+    findOrderByReference(gateway: Gateway, reference: string): Order | undefined {
+      for (const order of ctx.state.orders.values()) {
+        if (order.receipt === reference && (order.gateway ?? 'razorpay') === gateway) return order;
+      }
+      return undefined;
     },
 
     /** Newest first, like the gateway's list endpoints. */
