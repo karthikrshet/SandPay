@@ -29,7 +29,7 @@ export interface Result {
 
 export const VERSION = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
-export const HELP = `SandPay — a Razorpay-compatible payment emulator for local testing.
+export const HELP = `SandPay — every Indian payment gateway on localhost: Razorpay, PhonePe, Cashfree, PayU, Paytm.
 
 Usage
   sandpay [start] [options]        start the server (default command)
@@ -48,12 +48,16 @@ Start options
       --host <addr>           bind address (default 127.0.0.1)
       --allow-public          allow a non-loopback --host (needs --dashboard-password)
       --dashboard-password <p>
-      --key <id:secret>       API key, repeatable (default rzp_test_SandPayDemo001)
+  -g, --gateways <list>       gateways to emulate: razorpay,phonepe,cashfree,payu,paytm or all (default all)
+      --odds <weights>        payment simulator, e.g. success=0.8,pending=0.1,failure=0.1
+      --merchant-name <name>  shown on hosted pay pages
+      --key <id:secret>       Razorpay API key, repeatable (default rzp_test_SandPayDemo001)
       --webhook <url>         webhook target, repeatable
       --webhook-secret <s>    secret for X-Razorpay-Signature (default sandpay_webhook_secret)
       --webhook-events <a,b>  only these events
+      --webhook-gateway <g>   which gateway's webhooks the --webhook URLs receive (default razorpay)
       --fault <name=value>    webhooks: duplicate=0.2, out-of-order=0.2, unsigned=0.1, delay=500
-                              API: rate-limit=0.1, server-error=0.05, api-delay=300
+                              API: rate-limit=0.1, server-error=0.05, reset=0.05, api-delay=300
       --no-auto-capture       stop successful payments at authorized
       --refund-delay <s>      seconds before refunds are processed (default 5)
       --settlement-days <n>   days from capture to settlement (default 2)
@@ -66,9 +70,10 @@ Start options
       --log                   print one line per request (no secrets, headers or bodies)
 
 Environment: SANDPAY_PORT, SANDPAY_HOST, SANDPAY_SEED, SANDPAY_PERSIST,
-SANDPAY_KEY_ID + SANDPAY_KEY_SECRET, SANDPAY_WEBHOOK_URL + SANDPAY_WEBHOOK_SECRET.
+SANDPAY_GATEWAYS, SANDPAY_ODDS, SANDPAY_KEY_ID + SANDPAY_KEY_SECRET,
+SANDPAY_WEBHOOK_URL + SANDPAY_WEBHOOK_SECRET.
 
-SandPay never moves money and is not affiliated with Razorpay.`;
+SandPay never moves money and is not affiliated with any payment gateway.`;
 
 /** In the published package, the dashboard and checkout.js ship in dist/assets. */
 export function bundledAssets(assetsDir = fileURLToPath(new URL('./assets/', import.meta.url))): SandPayDependencies {

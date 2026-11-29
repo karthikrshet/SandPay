@@ -101,6 +101,9 @@ importers:
       '@sandpay/core':
         specifier: workspace:*
         version: link:../core
+      '@sandpay/gateway-kit':
+        specifier: workspace:*
+        version: link:../gateway-kit
       '@sandpay/server':
         specifier: workspace:*
         version: link:../server
