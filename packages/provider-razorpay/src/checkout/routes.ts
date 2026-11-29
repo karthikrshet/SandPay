@@ -127,6 +127,10 @@ export const checkoutApi: FastifyPluginCallback<CheckoutApiOptions> = (app, opti
       ...(body.emi_months && { emiMonths: body.emi_months }),
     });
 
+    // Not approved yet: no signature (nothing is paid), so the handler must not run.
+    if (payment.status === 'created') {
+      return reply.send({ status: 'pending', razorpay_payment_id: payment.id, razorpay_order_id: order.id });
+    }
     if (payment.status === 'failed' && payment.error) {
       // Same shape as the `response.error` object of checkout's payment.failed event.
       return reply.send({ error: { ...payment.error, metadata: { payment_id: payment.id, order_id: order.id } } });

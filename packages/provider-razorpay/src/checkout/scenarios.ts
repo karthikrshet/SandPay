@@ -56,6 +56,12 @@ export const CHECKOUT_SCENARIOS: readonly CheckoutScenario[] = [
     }),
   },
   {
+    id: 'pending',
+    label: 'Leave pending (UPI not approved yet)',
+    effect: 'The payment stays created until the bank answers; poll the payment or resolve it from the dashboard.',
+    outcome: { kind: 'pending' },
+  },
+  {
     id: 'authorize_only',
     label: 'Authorize only (no capture)',
     effect: 'Fires payment.authorized only. Your server must capture it.',

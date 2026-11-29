@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CHECKOUT_SCENARIOS, findScenario, resolveScenario } from './scenarios.ts';
 
 describe('checkout scenarios', () => {
-  it('has the five buttons from the design, each with an effect line', () => {
-    expect(CHECKOUT_SCENARIOS.map((s) => s.id)).toEqual(['success', 'insufficient_funds', 'bank_down', 'upi_timeout', 'authorize_only']);
+  it('has the six buttons from the design, each with an effect line', () => {
+    expect(CHECKOUT_SCENARIOS.map((s) => s.id)).toEqual(['success', 'insufficient_funds', 'bank_down', 'upi_timeout', 'pending', 'authorize_only']);
     for (const scenario of CHECKOUT_SCENARIOS) expect(scenario.effect.length).toBeGreaterThan(10);
   });
 

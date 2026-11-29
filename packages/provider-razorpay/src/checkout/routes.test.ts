@@ -74,7 +74,7 @@ describe('checkout API', () => {
     const details = await app.inject({ url: `/_sandpay/checkout/orders/${order.id}?key_id=${TEST_KEY.keyId}` });
     expect(details.json()).toMatchObject({ id: order.id, amount: 50000, amount_due: 50000, currency: 'INR' });
     const scenarios = await app.inject({ url: '/_sandpay/checkout/scenarios' });
-    expect(scenarios.json<{ scenarios: unknown[] }>().scenarios).toHaveLength(5);
+    expect(scenarios.json<{ scenarios: unknown[] }>().scenarios).toHaveLength(6);
   });
 });
 
@@ -129,5 +129,15 @@ describe('every Razorpay payment method', () => {
     const { razorpay_payment_id } = (await pay({ scenario: 'success', method: 'paylater', provider: 'simpl' })).json<{ razorpay_payment_id: string }>();
     const { toWirePayment } = await import('../serializers.ts');
     expect(toWirePayment(engine.getPayment(razorpay_payment_id))).toMatchObject({ method: 'paylater', provider: 'simpl' });
+  });
+});
+
+describe('pending checkout payments', () => {
+  it('leaves the payment created when the customer has not approved yet', async () => {
+    const { pay, engine } = await setup();
+    const body = (await pay({ scenario: 'pending' })).json<{ razorpay_payment_id: string; status: string }>();
+    expect(engine.getPayment(body.razorpay_payment_id).status).toBe('created');
+    expect(body.status).toBe('pending');
+    expect(body).not.toHaveProperty('razorpay_signature');
   });
 });
