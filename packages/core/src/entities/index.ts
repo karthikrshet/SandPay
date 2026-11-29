@@ -12,6 +12,9 @@ export type UnixSeconds = number;
 
 export type OrderStatus = 'created' | 'attempted' | 'paid';
 
+/** Which emulated gateway owns an entity. Absent means Razorpay (see core/gateways). */
+export type Gateway = 'razorpay' | 'phonepe' | 'cashfree' | 'payu' | 'paytm';
+
 export interface Order {
   id: string;
   amount: Paise;
@@ -24,6 +27,8 @@ export interface Order {
   partialPayment: boolean;
   /** Overrides the engine's auto-capture default for this order's payments. */
   autoCapture: boolean | null;
+  /** The gateway the order was created through; absent for Razorpay. */
+  gateway?: Gateway;
   createdAt: UnixSeconds;
 }
 
@@ -62,6 +67,8 @@ export interface Payment {
   tax: Paise | null;
   error: PaymentError | null;
   notes: Notes;
+  /** Copied from the order; absent for Razorpay. */
+  gateway?: Gateway;
   createdAt: UnixSeconds;
   authorizedAt: UnixSeconds | null;
   capturedAt: UnixSeconds | null;
