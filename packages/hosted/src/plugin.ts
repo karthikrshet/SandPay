@@ -2,7 +2,7 @@
 // /_sandpay/pay/<gateway>/:token and decides how the customer returns (redirect, auto-post
 // form or a result page); this module handles rendering, input and the payment attempt.
 import formbody from '@fastify/formbody';
-import { EngineError, type Engine, type GatewayId, type Order, type Payment, type PaymentMethod } from '@sandpay/core';
+import { EngineError, isPaymentMethod, UPI_FLOWS, type CardType, type Engine, type GatewayId, type Order, type Payment, type PaymentAttemptInput, type UpiFlow } from '@sandpay/core';
 import { chaosOf, findOutcome, HOSTED_PAGE_CSP, resolveOutcome, rollOutcome, type OutcomeOdds, type TestOutcome } from '@sandpay/gateway-kit';
 import { isValidVpa } from '@sandpay/upi';
 import type { FastifyInstance, FastifyPluginCallback, FastifyReply, FastifyRequest } from 'fastify';
@@ -46,15 +46,45 @@ export interface HostedCheckoutOptions {
   random?: { next(): number };
 }
 
-const METHODS: readonly PaymentMethod[] = ['upi', 'card', 'netbanking', 'wallet'];
+type PayForm = Partial<Record<string, string>>;
 
-interface PayForm {
-  method?: string;
-  outcome?: string;
-  vpa?: string;
-  card_number?: string;
-  bank?: string;
-  wallet?: string;
+const CARD_TYPES_SET = new Set(['credit', 'debit', 'prepaid']);
+const months = (raw: string | undefined): number | undefined => {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 && n <= 60 ? n : undefined;
+};
+const short = (raw: string | undefined, fallback: string): string => (raw && /^[\w .()-]{1,40}$/.test(raw) ? raw : fallback);
+
+/** Turns the posted form into engine attempt details for the chosen method. */
+export function methodDetails(form: PayForm): Omit<PaymentAttemptInput, 'orderId' | 'outcome'> & { cardNumber: string | null } {
+  const method = isPaymentMethod(form.method) ? form.method : 'upi';
+  const card = (prefix: string) => ({
+    cardNumber: form[`${prefix}card_number`] ?? null,
+    cardNetwork: short(form[`${prefix}card_network`], 'Visa'),
+    cardType: (CARD_TYPES_SET.has(form[`${prefix}card_type`] ?? '') ? form[`${prefix}card_type`] : 'credit') as CardType,
+  });
+  switch (method) {
+    case 'upi': {
+      const flow = (UPI_FLOWS as readonly string[]).includes(form.upi_flow ?? '') ? (form.upi_flow as UpiFlow) : 'intent';
+      return { method, vpa: form.vpa?.trim() || 'success@sandpay', upiFlow: flow, cardNumber: null };
+    }
+    case 'card':
+      return { method, ...card('') };
+    case 'emi':
+      return { method, ...card('emi_'), emiMonths: months(form.emi_months) ?? 3 };
+    case 'netbanking':
+      return { method, bank: short(form.bank, 'HDFC'), cardNumber: null };
+    case 'wallet':
+      return { method, wallet: short(form.wallet, 'paytm'), cardNumber: null };
+    case 'cardless_emi':
+      return { method, provider: short(form.cardless_provider, 'zestmoney'), emiMonths: months(form.cardless_months) ?? 3, cardNumber: null };
+    case 'paylater':
+      return { method, provider: short(form.paylater_provider, 'lazypay'), cardNumber: null };
+    case 'bank_transfer':
+      return { method, bank: short(form.transfer_bank, 'HDFC'), notes: { transfer_mode: short(form.transfer_mode, 'IMPS') }, cardNumber: null };
+    case 'app':
+      return { method, provider: short(form.app_provider, 'cred'), cardNumber: null };
+  }
 }
 
 const html = (reply: FastifyReply, status: number, body: string) => reply.code(status).headers(SECURITY_HEADERS).type('text/html; charset=utf-8').send(body);
@@ -99,7 +129,8 @@ export async function registerHostedCheckout(app: FastifyInstance, options: Host
       const session = options.resolve(request.params.token);
       if (!session) return html(reply, 404, renderResultPage('fail', 'Payment page not found', 'This payment link is invalid or has expired.'));
       const form = request.body ?? {};
-      const method = METHODS.includes(form.method as PaymentMethod) ? (form.method as PaymentMethod) : 'upi';
+      const details = methodDetails(form);
+      const { method } = details;
       const vpa = form.vpa?.trim() || null;
       if (method === 'upi' && vpa && !isValidVpa(vpa)) return html(reply, 400, page(session, request.params.token, 'That UPI ID does not look right. Try success@sandpay.'));
 
@@ -107,7 +138,7 @@ export async function registerHostedCheckout(app: FastifyInstance, options: Host
       const chosen =
         form.outcome === 'auto' && odds && options.random
           ? rollOutcome(odds, options.random)
-          : resolveOutcome({ outcomeId: form.outcome ?? 'success', method, vpa, cardNumber: form.card_number ?? null });
+          : resolveOutcome({ outcomeId: form.outcome ?? 'success', method: method === 'emi' ? 'card' : method, vpa, cardNumber: details.cardNumber });
       // pending / late_success: whatever the customer does, the bank does not answer yet.
       // A cancel still cancels, as it would in the real app.
       const chaos = chaosOf(session.order);
@@ -121,14 +152,9 @@ export async function registerHostedCheckout(app: FastifyInstance, options: Host
         if (chaos === 'double_payment' && outcome.id === 'success') {
           engine.attemptPayment({ orderId: session.order.id, method: 'upi', outcome: { kind: 'authorize_only' }, vpa: vpa ?? 'success@sandpay' });
         }
-        payment = engine.attemptPayment({
-          orderId: session.order.id,
-          method,
-          outcome: outcome.outcome,
-          vpa: method === 'upi' ? (vpa ?? 'success@sandpay') : null,
-          bank: method === 'netbanking' ? (form.bank ?? 'HDFC') : null,
-          wallet: method === 'wallet' ? (form.wallet ?? 'paytm') : null,
-        });
+        const attempt: Omit<PaymentAttemptInput, 'orderId' | 'outcome'> & { cardNumber?: string | null } = { ...details };
+        delete attempt.cardNumber;
+        payment = engine.attemptPayment({ ...attempt, orderId: session.order.id, outcome: outcome.outcome });
       } catch (error) {
         if (error instanceof EngineError) return html(reply, 409, renderResultPage('fail', 'Payment not possible', error.message));
         throw error;
