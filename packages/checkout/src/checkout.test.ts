@@ -150,3 +150,12 @@ describe('formatMoney', () => {
     expect(formatMoney(123456789, 'INR')).toBe('₹12,34,567.89');
   });
 });
+
+describe('payment methods', () => {
+  it('offers all nine methods with a lender or tenure where one applies', async () => {
+    const { METHOD_DEFAULTS } = await import('./sheet.tsx');
+    expect(Object.keys(METHOD_DEFAULTS)).toEqual(['emi', 'cardless_emi', 'paylater', 'bank_transfer', 'app']);
+    expect(METHOD_DEFAULTS.paylater?.provider).toBe('lazypay');
+    expect(METHOD_DEFAULTS.cardless_emi?.emi_months).toBe(3);
+  });
+});

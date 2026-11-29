@@ -5,7 +5,7 @@ export interface CheckoutApi {
   order(orderId: string, keyId: string): Promise<OrderDetails>;
   subscription(subscriptionId: string, keyId: string): Promise<OrderDetails>;
   scenarios(): Promise<Scenario[]>;
-  pay(input: { keyId: string; orderId?: string; subscriptionId?: string; method: Method; scenario: string; email?: string; contact?: string; vpa?: string }): Promise<SuccessResponse | FailureResponse>;
+  pay(input: { keyId: string; orderId?: string; subscriptionId?: string; method: Method; scenario: string; email?: string; contact?: string; vpa?: string; provider?: string; emiMonths?: number }): Promise<SuccessResponse | FailureResponse>;
 }
 
 async function json<T>(response: Response): Promise<T> {
@@ -46,6 +46,8 @@ export function createApi(baseUrl: string, fetchImpl: typeof fetch = (...args) =
             ...(input.email && { email: input.email }),
             ...(input.contact && { contact: input.contact }),
             ...(input.vpa && { vpa: input.vpa }),
+            ...(input.provider && { provider: input.provider }),
+            ...(input.emiMonths && { emi_months: input.emiMonths }),
           }),
         }),
       ),
