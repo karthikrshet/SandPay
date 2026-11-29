@@ -4,7 +4,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyRequest } from 'fastify';
 
-export const SESSION_COOKIE = 'lp_session';
+export const SESSION_COOKIE = 'sp_session';
 export const CSRF_HEADER = 'x-sandpay-csrf';
 
 export interface AdminAuth {

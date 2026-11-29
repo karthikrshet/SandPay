@@ -32,7 +32,7 @@ describe('admin API', () => {
   it('requires the session token, and CSRF for cookie mutations', async () => {
     const { app, auth } = await setup();
     expect((await app.inject({ url: '/_sandpay/api/session' })).statusCode).toBe(401);
-    const cookie = 'lp_session=admintoken';
+    const cookie = 'sp_session=admintoken';
     expect((await app.inject({ url: '/_sandpay/api/session', headers: { cookie } })).json()).toMatchObject({ csrf: auth.csrf, accountId: 'acc_X' });
     expect((await app.inject({ method: 'POST', url: '/_sandpay/api/reset', headers: { cookie } })).statusCode).toBe(403);
     expect((await app.inject({ method: 'POST', url: '/_sandpay/api/reset', headers: { cookie, [CSRF_HEADER]: auth.csrf } })).statusCode).toBe(200);

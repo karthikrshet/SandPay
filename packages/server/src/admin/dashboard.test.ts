@@ -25,12 +25,12 @@ describe('dashboard serving', () => {
     const response = await app.inject({ url: '/webhooks?token=tok' });
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe('/webhooks');
-    expect(response.headers['set-cookie']).toBe('lp_session=tok; HttpOnly; SameSite=Strict; Path=/');
+    expect(response.headers['set-cookie']).toBe('sp_session=tok; HttpOnly; SameSite=Strict; Path=/');
   });
 
   it('serves the SPA with strict security headers once signed in', async () => {
     const app = await setup();
-    const response = await app.inject({ url: '/orders/order_X', headers: { cookie: 'lp_session=tok' } });
+    const response = await app.inject({ url: '/orders/order_X', headers: { cookie: 'sp_session=tok' } });
     expect(response.statusCode).toBe(200);
     expect(response.body).toContain('id="root"');
     expect(response.headers['content-security-policy']).toContain("script-src 'self'");
@@ -60,12 +60,12 @@ describe('dashboard serving', () => {
     expect(wrong.statusCode).toBe(401);
     const right = await app.inject({ method: 'POST', url: '/_sandpay/login', payload: 'password=hunter2', headers: { 'content-type': 'application/x-www-form-urlencoded' } });
     expect(right.statusCode).toBe(302);
-    expect(right.headers['set-cookie']).toContain('lp_session=tok');
+    expect(right.headers['set-cookie']).toContain('sp_session=tok');
   });
 
   it('explains when the dashboard has not been built', async () => {
     const app = await setup(null, null);
-    const response = await app.inject({ url: '/', headers: { cookie: 'lp_session=tok' } });
+    const response = await app.inject({ url: '/', headers: { cookie: 'sp_session=tok' } });
     expect(response.statusCode).toBe(503);
     expect(response.body).toContain('Dashboard not built');
   });
