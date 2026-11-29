@@ -1,0 +1,17 @@
+{
+  "name": "@sandpay/hosted",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SandPay's hosted payment page for PhonePe, Cashfree, PayU and Paytm: server-rendered, CSP-strict, Razorpay-style navy and blue theme.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fastify/formbody": "^8.0.2",
+    "@sandpay/core": "workspace:*",
+    "@sandpay/gateway-kit": "workspace:*",
+    "@sandpay/upi": "workspace:*",
+    "fastify": "^5.12.7"
+  }
+}
