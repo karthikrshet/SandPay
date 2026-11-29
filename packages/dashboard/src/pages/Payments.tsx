@@ -3,13 +3,22 @@ import { api, useApi } from '../api.ts';
 import { Badge, Button, Card, Empty, ErrorBox, formatMoney, formatTime, Id, JsonView, Table, Timeline } from '../components/ui.tsx';
 import { Link } from '../router.tsx';
 import type { SandPayEvent, WireDispute, WirePayment, WireRefund } from '../types.ts';
-import { PaymentRow, RefundRow, SearchBox } from './Orders.tsx';
+import { GatewayFilter, initialGateway, PaymentRow, RefundRow, SearchBox } from './Orders.tsx';
 
 export function PaymentsPage() {
   const [query, setQuery] = useState('');
-  const { data, error, reload } = useApi<{ items: WirePayment[] }>(`/payments?q=${encodeURIComponent(query)}`);
+  const [gateway, setGateway] = useState(initialGateway);
+  const { data, error, reload } = useApi<{ items: WirePayment[] }>(`/payments?q=${encodeURIComponent(query)}&gateway=${encodeURIComponent(gateway)}`);
   return (
-    <Card title="Payments" actions={<SearchBox value={query} onChange={setQuery} label="Search id, order, email, VPA" />}>
+    <Card
+      title="Payments"
+      actions={
+        <>
+          <GatewayFilter value={gateway} onChange={setGateway} />
+          <SearchBox value={query} onChange={setQuery} label="Search id, order, VPA, lender" />
+        </>
+      }
+    >
       {error && <ErrorBox message={error} />}
       {!data && !error && <Empty>Loading…</Empty>}
       {data && data.items.length === 0 && <Empty>No payments yet.</Empty>}
