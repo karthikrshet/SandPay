@@ -3,6 +3,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { GATEWAYS, isGatewayId, type GatewayId } from '@sandpay/core';
+import { parseOdds } from '@sandpay/gateway-kit';
 import { DEFAULT_WEBHOOK_SECRET, type SandPayConfig } from '@sandpay/server';
 
 export class UsageError extends Error {
@@ -29,6 +31,10 @@ export const START_FLAGS = {
   'settlement-days': { type: 'string' },
   'allowed-origin': { type: 'string', multiple: true },
   fault: { type: 'string', multiple: true },
+  gateways: { type: 'string', short: 'g' },
+  'webhook-gateway': { type: 'string' },
+  odds: { type: 'string' },
+  'merchant-name': { type: 'string' },
   config: { type: 'string' },
   open: { type: 'boolean' },
   log: { type: 'boolean' },
@@ -43,7 +49,25 @@ const FAULT_NAMES: Record<string, ['faults', keyof NonNullable<SandPayConfig['fa
   'rate-limit': ['apiFaults', 'rateLimitRate'],
   'server-error': ['apiFaults', 'serverErrorRate'],
   'api-delay': ['apiFaults', 'delayMs'],
+  reset: ['apiFaults', 'resetRate'],
 };
+
+/** "phonepe,cashfree" or "all" → gateway ids. */
+export function parseGateways(value: string): GatewayId[] {
+  if (value.trim() === 'all') return [...GATEWAYS];
+  const ids = value.split(',').map((g) => g.trim().toLowerCase()).filter(Boolean);
+  for (const id of ids) if (!isGatewayId(id)) throw new UsageError(`--gateways takes ${GATEWAYS.join(', ')} or all, got "${id}"`);
+  if (ids.length === 0) throw new UsageError('--gateways needs at least one gateway');
+  return [...new Set(ids)] as GatewayId[];
+}
+
+function parseOddsFlag(value: string): NonNullable<SandPayConfig['odds']> {
+  try {
+    return parseOdds(value);
+  } catch (error) {
+    throw new UsageError(`--odds: ${error instanceof Error ? error.message : String(error)} (e.g. --odds success=0.8,pending=0.1,failure=0.1)`);
+  }
+}
 
 const int = (name: string, value: string): number => {
   if (!/^\d+$/.test(value)) throw new UsageError(`--${name} must be a whole number, got "${value}"`);
@@ -86,6 +110,8 @@ function fromEnv(env: NodeJS.ProcessEnv): Partial<SandPayConfig> {
   if (env.SANDPAY_SEED) config.seed = env.SANDPAY_SEED;
   if (env.SANDPAY_PERSIST) config.persist = env.SANDPAY_PERSIST;
   if (env.SANDPAY_KEY_ID && env.SANDPAY_KEY_SECRET) config.keys = [{ keyId: env.SANDPAY_KEY_ID, keySecret: env.SANDPAY_KEY_SECRET }];
+  if (env.SANDPAY_GATEWAYS) config.gateways = parseGateways(env.SANDPAY_GATEWAYS);
+  if (env.SANDPAY_ODDS) config.odds = parseOddsFlag(env.SANDPAY_ODDS);
   if (env.SANDPAY_WEBHOOK_URL) config.webhooks = [{ url: env.SANDPAY_WEBHOOK_URL, secret: env.SANDPAY_WEBHOOK_SECRET ?? DEFAULT_WEBHOOK_SECRET }];
   return config;
 }
@@ -118,8 +144,12 @@ export function parseStartOptions(argv: string[], env: NodeJS.ProcessEnv = {}, c
   if (v.webhook?.length) {
     const secret = v['webhook-secret'] ?? env.SANDPAY_WEBHOOK_SECRET ?? DEFAULT_WEBHOOK_SECRET;
     const events = v['webhook-events']?.split(',').map((e) => e.trim()).filter(Boolean);
-    config.webhooks = v.webhook.map((url) => ({ url, secret, ...(events?.length && { events }) }));
+    const gateway = v['webhook-gateway'] === undefined ? undefined : parseGateways(v['webhook-gateway'])[0];
+    config.webhooks = v.webhook.map((url) => ({ url, secret, ...(events?.length && { events }), ...(gateway && { gateway }) }));
   }
+  if (v.gateways !== undefined) config.gateways = parseGateways(v.gateways);
+  if (v.odds !== undefined) config.odds = parseOddsFlag(v.odds);
+  if (v['merchant-name'] !== undefined) config.merchantName = v['merchant-name'];
   if (v['no-auto-capture']) config.autoCapture = false;
   if (v['refund-delay'] !== undefined) config.refundDelaySeconds = int('refund-delay', v['refund-delay']);
   if (v['settlement-days'] !== undefined) config.settlementDays = int('settlement-days', v['settlement-days']);

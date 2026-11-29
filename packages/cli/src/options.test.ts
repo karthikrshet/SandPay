@@ -68,3 +68,24 @@ describe('parseStartOptions', () => {
     expect(() => parseStartOptions(argv, {}, dir)).toThrow(message);
   });
 });
+
+describe('gateway options', () => {
+  it('parses --gateways, --odds, --merchant-name and --webhook-gateway', async () => {
+    const { parseStartOptions } = await import('./options.ts');
+    const { config } = parseStartOptions(['-g', 'phonepe,cashfree', '--odds', 'success=0.9,failure=0.1', '--merchant-name', 'Chai Co', '--webhook', 'http://localhost:3000/pp', '--webhook-gateway', 'phonepe']);
+    expect(config.gateways).toEqual(['phonepe', 'cashfree']);
+    expect(config.odds).toEqual({ success: 0.9, pending: 0, failure: 0.1 });
+    expect(config.merchantName).toBe('Chai Co');
+    expect(config.webhooks?.[0]).toMatchObject({ gateway: 'phonepe' });
+  });
+
+  it('accepts all, env vars and the reset fault, and rejects unknown gateways', async () => {
+    const { parseGateways, parseStartOptions, UsageError } = await import('./options.ts');
+    expect(parseGateways('all')).toHaveLength(5);
+    expect(parseGateways('PayU, payu')).toEqual(['payu']);
+    expect(() => parseGateways('stripe')).toThrow(UsageError);
+    expect(parseStartOptions([], { SANDPAY_GATEWAYS: 'paytm', SANDPAY_ODDS: 'pending=1' }).config).toMatchObject({ gateways: ['paytm'], odds: { pending: 1 } });
+    expect(parseStartOptions(['--fault', 'reset=0.2']).config.apiFaults).toEqual({ resetRate: 0.2 });
+    expect(() => parseStartOptions(['--odds', 'win=1'])).toThrow(/--odds/);
+  });
+});
