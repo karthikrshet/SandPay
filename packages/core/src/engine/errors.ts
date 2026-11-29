@@ -25,7 +25,8 @@ export type EngineErrorReason =
   | 'subscription_not_authenticatable'
   | 'subscription_ended'
   | 'dispute_not_open'
-  | 'payment_not_failed';
+  | 'payment_not_failed'
+  | 'payment_not_pending';
 
 export class EngineError extends Error {
   readonly reason: EngineErrorReason;

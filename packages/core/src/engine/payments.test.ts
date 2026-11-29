@@ -154,3 +154,51 @@ describe('capture', () => {
     expect(() => payments.capturePayment('pay_missing00000000', { amount: 1 })).toThrow(expect.objectContaining({ reason: 'not_found' }) as Error);
   });
 });
+
+describe('pending payments', () => {
+  const declined: PaymentError = { code: 'BAD_REQUEST_ERROR', description: 'Payment was declined', source: 'customer', step: 'payment_authentication', reason: 'payment_failed' };
+
+  it('leaves a pending attempt in created status and emits payment.created', () => {
+    const { base, orders, payments } = setup();
+    const order = orders.createOrder({ amount: 500, gateway: 'phonepe' });
+    const pending = payments.attemptPayment({ orderId: order.id, method: 'upi', outcome: { kind: 'pending' } });
+    expect(pending.status).toBe('created');
+    expect(pending.gateway).toBe('phonepe');
+    expect(base.events.at(-1)?.type).toBe('payment.created');
+    expect(payments.listPendingPayments().map((p) => p.id)).toEqual([pending.id]);
+  });
+
+  it('captures a pending payment when the bank says yes', () => {
+    const { orders, payments } = setup();
+    const order = orders.createOrder({ amount: 500 });
+    const pending = payments.attemptPayment({ orderId: order.id, method: 'upi', outcome: { kind: 'pending' } });
+    const done = payments.resolvePendingPayment(pending.id, { kind: 'success' });
+    expect(done.status).toBe('captured');
+    expect(orders.getOrder(order.id).status).toBe('paid');
+    expect(payments.listPendingPayments()).toEqual([]);
+  });
+
+  it('fails a pending payment when the bank says no', () => {
+    const { orders, payments } = setup();
+    const order = orders.createOrder({ amount: 500 });
+    const pending = payments.attemptPayment({ orderId: order.id, method: 'upi', outcome: { kind: 'pending' } });
+    const failed = payments.resolvePendingPayment(pending.id, { kind: 'fail', error: declined });
+    expect(failed.status).toBe('failed');
+    expect(failed.error?.reason).toBe('payment_failed');
+  });
+
+  it('refuses to resolve a payment that is not pending', () => {
+    const { orders, payments } = setup();
+    const order = orders.createOrder({ amount: 500 });
+    const paid = payments.attemptPayment({ orderId: order.id, method: 'card', outcome: { kind: 'success' } });
+    expect(() => payments.resolvePendingPayment(paid.id, { kind: 'success' })).toThrow(/only pending payments/);
+  });
+
+  it('only authorizes when the order was paid by another attempt meanwhile', () => {
+    const { orders, payments } = setup();
+    const order = orders.createOrder({ amount: 500 });
+    const pending = payments.attemptPayment({ orderId: order.id, method: 'upi', outcome: { kind: 'pending' } });
+    payments.attemptPayment({ orderId: order.id, method: 'card', outcome: { kind: 'success' } });
+    expect(payments.resolvePendingPayment(pending.id, { kind: 'success' }).status).toBe('authorized');
+  });
+});

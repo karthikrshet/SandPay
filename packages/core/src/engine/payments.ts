@@ -9,6 +9,8 @@ import { amountDue, assertAmount, type OrderOps } from './orders.ts';
 export type PaymentOutcome =
   | { kind: 'success' }
   | { kind: 'authorize_only' }
+  /** The bank has not answered yet; resolve it later with resolvePendingPayment. */
+  | { kind: 'pending' }
   | { kind: 'fail'; error: PaymentError };
 
 export interface PaymentAttemptInput {
@@ -61,6 +63,33 @@ export function createPaymentOps(ctx: EngineContext, orders: OrderOps) {
       const order = payment.orderId ? orders.getOrder(payment.orderId) : null;
       const autoCapture = order ? (order.autoCapture ?? ctx.config.autoCapture) : false;
       const fits = order !== null && order.amountPaid + authorized.amount <= order.amount;
+      return autoCapture && fits ? ops.capturePayment(authorized.id, { amount: authorized.amount }) : authorized;
+    },
+
+    /** Payments still waiting for the bank (status created), newest first. */
+    listPendingPayments(): Payment[] {
+      return ops.listPayments().filter((p) => p.status === 'created');
+    },
+
+    /**
+     * Settles a pending payment: the bank finally says yes (success / authorize_only) or no.
+     * Success auto-captures like a normal attempt, unless the order was paid meanwhile.
+     */
+    resolvePendingPayment(id: string, outcome: Exclude<PaymentOutcome, { kind: 'pending' }>): Payment {
+      const payment = getPayment(id);
+      if (payment.status !== 'created') throw new EngineError('payment_not_pending', `only pending payments can be resolved; ${id} is ${payment.status}`);
+      if (outcome.kind === 'fail') {
+        assertTransition('payment', payment.status, 'failed');
+        const failed: Payment = { ...payment, status: 'failed', error: outcome.error };
+        ctx.emit('payment.failed', { payment: failed });
+        return failed;
+      }
+      assertTransition('payment', payment.status, 'authorized');
+      const authorized: Payment = { ...payment, status: 'authorized', authorizedAt: ctx.now() };
+      ctx.emit('payment.authorized', { payment: authorized });
+      const order = payment.orderId ? orders.getOrder(payment.orderId) : null;
+      const autoCapture = outcome.kind === 'success' && (order?.autoCapture ?? ctx.config.autoCapture);
+      const fits = order === null || order.amountPaid + authorized.amount <= order.amount;
       return autoCapture && fits ? ops.capturePayment(authorized.id, { amount: authorized.amount }) : authorized;
     },
 
@@ -117,10 +146,16 @@ export function createPaymentOps(ctx: EngineContext, orders: OrderOps) {
         tax: null,
         error: null,
         notes: input.notes ?? {},
+        ...(order.gateway && { gateway: order.gateway }),
         createdAt: ctx.now(),
         authorizedAt: null,
         capturedAt: null,
       };
+
+      if (input.outcome.kind === 'pending') {
+        ctx.emit('payment.created', { payment: created });
+        return created;
+      }
 
       if (input.outcome.kind === 'fail') {
         assertTransition('payment', created.status, 'failed');
