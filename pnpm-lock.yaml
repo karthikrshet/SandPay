@@ -152,6 +152,9 @@ importers:
       '@sandpay/core':
         specifier: workspace:*
         version: link:../core
+      fastify:
+        specifier: ^5.12.7
+        version: 5.12.7
     devDependencies:
       fast-check:
         specifier: ^4.10.2

@@ -7,3 +7,4 @@ export * from './html.ts';
 export * from './money.ts';
 export * from './outcomes.ts';
 export * from './simulator.ts';
+export * from './fastify.ts';

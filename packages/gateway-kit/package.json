@@ -8,7 +8,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@sandpay/core": "workspace:*"
+    "@sandpay/core": "workspace:*",
+    "fastify": "^5.12.7"
   },
   "devDependencies": {
     "fast-check": "^4.10.2"
