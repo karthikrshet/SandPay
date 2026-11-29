@@ -153,7 +153,7 @@ Design decisions are in [docs/adr](docs/adr/README.md). Endpoint coverage per ga
 
 ## Quality
 
-Strict TypeScript, ESLint with architecture rules, and over 850 tests: unit tests next to
+Strict TypeScript, ESLint with architecture rules, and about 800 tests: unit tests next to
 every module, full checkout flows per gateway, signature round-trips against each
 gateway's published algorithm, end-to-end webhook verification and the compatibility
 suite on all five gateways. `pnpm lint && pnpm typecheck && pnpm test`.
