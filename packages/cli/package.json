@@ -1,0 +1,64 @@
+{
+  "name": "sandpay",
+  "version": "0.0.0",
+  "description": "Razorpay-compatible local payment emulator for testing. Independent project, not affiliated with Razorpay. Never moves money.",
+  "keywords": [
+    "sandpay",
+    "cli",
+    "checkout",
+    "razorpay-compatible",
+    "razorpay",
+    "razorpay-api",
+    "razorpay-test",
+    "payment-gateway",
+    "payments",
+    "mock-server",
+    "api-mock",
+    "emulator",
+    "webhooks",
+    "webhook-testing",
+    "upi",
+    "india",
+    "testing",
+    "integration-testing",
+    "local-development",
+    "offline",
+    "developer-tools",
+    "ci"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karthikrshet/sandpay.git",
+    "directory": "packages/cli"
+  },
+  "type": "module",
+  "bin": {
+    "sandpay": "./dist/sandpay.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node --experimental-strip-types --no-warnings build.ts"
+  },
+  "dependencies": {
+    "@fastify/static": "^10.1.6",
+    "fastify": "^5.12.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@sandpay/core": "workspace:*",
+    "@sandpay/server": "workspace:*",
+    "esbuild": "^0.28.2"
+  },
+  "private": false,
+  "homepage": "https://karthikrshet.github.io/sandpay/",
+  "bugs": {
+    "url": "https://github.com/karthikrshet/sandpay/issues"
+  }
+}
