@@ -7,7 +7,21 @@ export type PhonePeState = 'PENDING' | 'COMPLETED' | 'FAILED';
 /** Default order validity when the request has no expireAfter (seconds). */
 export const DEFAULT_EXPIRE_AFTER = 1200;
 
-const MODES: Record<PaymentMethod, string> = { upi: 'UPI_INTENT', card: 'CARD', netbanking: 'NET_BANKING', wallet: 'WALLET' };
+const MODES: Record<PaymentMethod, string> = {
+  upi: 'UPI_INTENT',
+  card: 'CARD',
+  netbanking: 'NET_BANKING',
+  wallet: 'WALLET',
+  emi: 'EMI',
+  cardless_emi: 'CARDLESS_EMI',
+  paylater: 'PAY_LATER',
+  bank_transfer: 'BANK_TRANSFER',
+  app: 'APP',
+};
+
+const UPI_MODES = { intent: 'UPI_INTENT', collect: 'UPI_COLLECT', qr: 'UPI_QR' } as const;
+
+export const paymentMode = (payment: Payment): string => (payment.method === 'upi' ? UPI_MODES[payment.upiFlow ?? 'intent'] : MODES[payment.method]);
 
 /** UPI-style error codes PhonePe reports in detailedErrorCode. */
 const DETAILED_CODES: Record<string, string> = {
@@ -38,7 +52,7 @@ export function orderState(order: Order, payments: readonly Payment[], nowMs: nu
 export function paymentDetail(payment: Payment) {
   const failed = payment.status === 'failed';
   return {
-    paymentMode: MODES[payment.method],
+    paymentMode: paymentMode(payment),
     transactionId: toTransactionId(payment.id),
     timestamp: (payment.authorizedAt ?? payment.createdAt) * 1000,
     amount: payment.amount,

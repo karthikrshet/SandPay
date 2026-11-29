@@ -59,3 +59,13 @@ describe('PhonePe serializers', () => {
     expect(body).toMatchObject({ originalMerchantOrderId: 'MO-1', amount: 400, state: 'COMPLETED', refundId: refund.id.replace('rfnd_', 'OMR') });
   });
 });
+
+describe('PhonePe payment modes', () => {
+  it('names UPI flows and every other method', async () => {
+    const { paymentMode } = await import('./serializers.ts');
+    const { engine, order } = setup();
+    const upi = (upiFlow: 'intent' | 'collect' | 'qr') => engine.attemptPayment({ orderId: engine.createOrder({ amount: 100, gateway: 'phonepe' }).id, method: 'upi', upiFlow, outcome: { kind: 'pending' } });
+    expect(['intent', 'collect', 'qr'].map((f) => paymentMode(upi(f as 'qr')))).toEqual(['UPI_INTENT', 'UPI_COLLECT', 'UPI_QR']);
+    expect(paymentMode(engine.attemptPayment({ orderId: order.id, method: 'paylater', provider: 'lazypay', outcome: { kind: 'pending' } }))).toBe('PAY_LATER');
+  });
+});
