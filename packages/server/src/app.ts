@@ -1,5 +1,7 @@
 // Wires core, a provider (Razorpay by default), checkout and webhooks into one Fastify app.
-import { createEngine, createFileEventStore, createMemoryEventStore, createOffsetClock, createRandom, NO_API_FAULTS, type ApiFaults, type Engine, type Provider, type ProviderContext } from '@sandpay/core';
+import { createEngine, createFileEventStore, createMemoryEventStore, createOffsetClock, createRandom, eventGateway, NO_API_FAULTS, type ApiFaults, type Engine, type GatewayId, type Provider, type ProviderContext, type WebhookFormat } from '@sandpay/core';
+import type { OutcomeOdds } from '@sandpay/gateway-kit';
+import { hostedAssets } from '@sandpay/hosted';
 import { razorpayProvider } from '@sandpay/provider-razorpay';
 import { createDispatcher, type Dispatcher, type Sender, type WebhookTarget } from '@sandpay/webhooks';
 import rateLimit from '@fastify/rate-limit';
@@ -12,6 +14,8 @@ import { dashboard } from './admin/dashboard.ts';
 import { adminApi } from './admin/routes.ts';
 import { defaultCheckoutScript, withConfig, type CheckoutScriptLoader } from './checkout-script.ts';
 import { resolveConfig, type SandPayConfig } from './config.ts';
+import { chaosTick, eventFaults } from './chaos.ts';
+import { buildProviders, GATEWAY_BASE_PATHS, type GatewayProviders } from './gateways.ts';
 import { attachRequestLog, type LogSink } from './request-log.ts';
 
 export interface SandPay {
@@ -23,6 +27,11 @@ export interface SandPay {
   webhookTargets: WebhookTarget[];
   /** Session token for the dashboard and the CLI. */
   adminAuth: AdminAuth;
+  /** The emulated gateways, by id. */
+  providers: GatewayProviders;
+  /** Live simulator odds (null = always succeed); change with setOdds. */
+  odds(): OutcomeOdds | null;
+  setOdds(odds: OutcomeOdds | null): void;
   /** The link to print: opens the dashboard and stores the session cookie. */
   dashboardUrl(baseUrl: string): string;
   /** Starts listening and the scheduler; resolves to the base URL. */
@@ -42,7 +51,7 @@ export interface SandPayDependencies {
   adminToken?: string;
   /** Directory of gallery scenarios; the scenarios package's own gallery when omitted. */
   galleryDir?: string;
-  /** The gateway to emulate. Razorpay when omitted. */
+  /** Replaces the Razorpay provider (tests). Other gateways come from config.gateways. */
   provider?: Provider<FastifyInstance>;
   /** Where --log lines go; stdout when omitted. */
   log?: LogSink;
@@ -85,8 +94,9 @@ export async function createSandPay(overrides: Partial<SandPayConfig> = {}, deps
 
   // Known once listening; used for payment link short_url values inside webhooks.
   let publicUrl = `http://${config.host}:${config.port}`;
-  const webhookTargets: WebhookTarget[] = config.webhooks.map((w, i) => ({ id: `wh_${i + 1}`, url: w.url, secret: w.secret, events: w.events ?? null }));
-  const provider = deps.provider ?? razorpayProvider;
+  const webhookTargets: WebhookTarget[] = config.webhooks.map((w, i) => ({ id: `wh_${i + 1}`, url: w.url, secret: w.secret, events: w.events ?? null, ...(w.gateway && w.gateway !== 'razorpay' && { gateway: w.gateway }) }));
+  let odds: OutcomeOdds | null = config.odds;
+  const providers = buildProviders(config, () => odds, deps.provider ?? razorpayProvider);
   const apiFaults: ApiFaults = { ...NO_API_FAULTS, ...config.apiFaults };
   const providerContext: ProviderContext = {
     engine,
@@ -97,8 +107,16 @@ export async function createSandPay(overrides: Partial<SandPayConfig> = {}, deps
     apiFaults: () => apiFaults,
     random: createRandom(config.seed === null ? undefined : `${config.seed}:api`),
   };
+  const formats = Object.fromEntries([...providers].map(([gateway, provider]) => [gateway, provider.webhookFormat(providerContext)])) as Partial<Record<GatewayId, WebhookFormat>>;
+  // Single-gateway fallback for events no target gateway claims (Razorpay when enabled).
+  const fallbackFormat = formats.razorpay ?? Object.values(formats)[0];
+  if (!fallbackFormat) throw new Error('no gateway provider is enabled');
   const dispatcher = createDispatcher({
-    format: provider.webhookFormat(providerContext),
+    format: fallbackFormat,
+    formats,
+    routeEvent: eventGateway,
+    eventTargets: (event) => providers.get(eventGateway(event))?.callbackTargets?.(event, providerContext) ?? [],
+    eventFaults: (event) => eventFaults(engine, event),
     targets: () => webhookTargets,
     clock: engine.clock,
     random: createRandom(config.seed === null ? undefined : `${config.seed}:webhooks`),
@@ -130,6 +148,9 @@ export async function createSandPay(overrides: Partial<SandPayConfig> = {}, deps
     });
   }
 
+  // Chaos and scheduled payment resolutions run inside engine.tick(), so time travel
+  // (engine.advanceTime) applies them too.
+  engine.beforeTick(() => chaosTick(engine));
   const tick = async (): Promise<void> => {
     engine.tick();
     await dispatcher.tick();
@@ -143,7 +164,8 @@ export async function createSandPay(overrides: Partial<SandPayConfig> = {}, deps
   const app = Fastify({ logger: false });
   if (config.log) attachRequestLog(app, deps.log ?? ((line) => process.stdout.write(`${line}\n`)));
   await app.register(rateLimit, { global: true, max: deps.rateLimitPerMinute ?? RATE_LIMIT_PER_MINUTE, timeWindow: '1 minute' });
-  await provider.register(app, providerContext);
+  await app.register(hostedAssets);
+  for (const provider of providers.values()) await provider.register(app, providerContext);
 
   let checkoutScript: Promise<string> | null = null;
   const loadScript = deps.checkoutScript ?? defaultCheckoutScript;
@@ -156,7 +178,9 @@ export async function createSandPay(overrides: Partial<SandPayConfig> = {}, deps
   await app.register(adminApi, { prefix: `${INTERNAL_PREFIX}/api`, engine, dispatcher, webhookTargets, auth: adminAuth, accountId: config.accountId, keys: config.keys, apiFaults, ...(deps.galleryDir && { galleryDir: deps.galleryDir }) });
   await app.register(dashboard, { auth: adminAuth, dashboardDir: deps.dashboardDir === undefined ? findDashboardDir() : deps.dashboardDir });
 
-  app.get(`${INTERNAL_PREFIX}/health`, (_request, reply) => reply.send({ ok: true, name: 'SandPay', time: engine.now() }));
+  app.get(`${INTERNAL_PREFIX}/health`, (_request, reply) =>
+    reply.send({ ok: true, name: 'SandPay', time: engine.now(), gateways: [...providers.keys()].map((id) => ({ id, basePath: GATEWAY_BASE_PATHS[id] })) }),
+  );
 
   let timer: NodeJS.Timeout | null = null;
   app.addHook('onClose', (_instance, done) => {
@@ -173,6 +197,11 @@ export async function createSandPay(overrides: Partial<SandPayConfig> = {}, deps
     config,
     webhookTargets,
     adminAuth,
+    providers,
+    odds: () => odds,
+    setOdds(next) {
+      odds = next;
+    },
     dashboardUrl: (baseUrl) => `${baseUrl}/?token=${adminAuth.token}`,
     tick,
     async listen() {
