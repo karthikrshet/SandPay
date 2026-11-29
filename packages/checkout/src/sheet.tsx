@@ -111,56 +111,56 @@ export function Sheet({ options, api, onSuccess, onFailure, onDismiss }: SheetPr
 
   return (
     <div
-      class="lp-overlay"
+      class="sp-overlay"
       onClick={(event) => {
         if (event.target === event.currentTarget && options.modal?.backdropclose) onDismiss();
       }}
     >
-      <div class="lp-sheet" role="dialog" aria-modal="true" aria-labelledby="lp-title" ref={sheet} onKeyDown={onKeyDown}>
-        <div class="lp-banner">TEST MODE · SandPay · no real money moves</div>
-        <div class="lp-header">
+      <div class="sp-sheet" role="dialog" aria-modal="true" aria-labelledby="sp-title" ref={sheet} onKeyDown={onKeyDown}>
+        <div class="sp-banner">TEST MODE · SandPay · no real money moves</div>
+        <div class="sp-header">
           <div>
-            <h2 class="lp-title" id="lp-title">{options.name ?? 'Test merchant'}</h2>
-            {options.description && <p class="lp-desc">{options.description}</p>}
+            <h2 class="sp-title" id="sp-title">{options.name ?? 'Test merchant'}</h2>
+            {options.description && <p class="sp-desc">{options.description}</p>}
           </div>
-          <button class="lp-close" type="button" aria-label="Close checkout" onClick={onDismiss}>
+          <button class="sp-close" type="button" aria-label="Close checkout" onClick={onDismiss}>
             ×
           </button>
         </div>
-        {amount !== null && order && <div class="lp-amount">{formatMoney(amount, options.currency ?? order.currency)}</div>}
+        {amount !== null && order && <div class="sp-amount">{formatMoney(amount, options.currency ?? order.currency)}</div>}
         {(options.subscription_id ?? options.order_id) && (
-          <div class="lp-id">
+          <div class="sp-id">
             <span>{options.subscription_id ? 'Subscription' : 'Order'}</span>
-            <span class="lp-mono">{options.subscription_id ?? options.order_id}</span>
-            <button class="lp-copy" type="button" onClick={copyId} aria-label="Copy id">
+            <span class="sp-mono">{options.subscription_id ?? options.order_id}</span>
+            <button class="sp-copy" type="button" onClick={copyId} aria-label="Copy id">
               {copied ? 'Copied' : 'Copy'}
             </button>
           </div>
         )}
-        <div class="lp-tabs" role="tablist" aria-label="Payment method">
+        <div class="sp-tabs" role="tablist" aria-label="Payment method">
           {METHODS.map((m) => (
-            <button key={m.id} class="lp-tab" type="button" role="tab" aria-selected={method === m.id} onClick={() => setMethod(m.id)}>
+            <button key={m.id} class="sp-tab" type="button" role="tab" aria-selected={method === m.id} onClick={() => setMethod(m.id)}>
               {m.label}
             </button>
           ))}
         </div>
-        <div class="lp-body" role="tabpanel" aria-busy={busy}>
+        <div class="sp-body" role="tabpanel" aria-busy={busy}>
           {problem && (
-            <div class="lp-alert" role="alert">
+            <div class="sp-alert" role="alert">
               {problem}
             </div>
           )}
           {scenarios.map((scenario, index) => (
-            <button key={scenario.id} type="button" class={`lp-scenario${index === 0 ? ' sp-primary' : ''}`} disabled={busy} onClick={() => void pay(scenario)}>
-              <span class="lp-label">{scenario.label}</span>
-              <span class="lp-effect">{scenario.effect}</span>
+            <button key={scenario.id} type="button" class={`sp-scenario${index === 0 ? ' sp-primary' : ''}`} disabled={busy} onClick={() => void pay(scenario)}>
+              <span class="sp-label">{scenario.label}</span>
+              <span class="sp-effect">{scenario.effect}</span>
             </button>
           ))}
-          <button type="button" class="lp-dismiss" onClick={onDismiss}>
+          <button type="button" class="sp-dismiss" onClick={onDismiss}>
             Close without paying
           </button>
         </div>
-        <div class="lp-footer">SandPay is an independent test tool. It is not affiliated with Razorpay.</div>
+        <div class="sp-footer">SandPay is an independent test tool. It is not affiliated with Razorpay.</div>
       </div>
     </div>
   );

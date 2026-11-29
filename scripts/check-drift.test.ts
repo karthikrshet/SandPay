@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { findDrift } from './check-drift.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'lp-drift-'));
+const root = mkdtempSync(join(tmpdir(), 'sp-drift-'));
 const fresh = join(root, 'fresh');
 const committed = join(root, 'committed');
 mkdirSync(fresh);
