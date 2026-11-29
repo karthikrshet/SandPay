@@ -1,6 +1,9 @@
 # Compatibility matrix
 
-Status of every Razorpay endpoint, field and event in SandPay.
+Status of every endpoint SandPay emulates. Razorpay comes first (the most complete);
+PhonePe, Cashfree, PayU and Paytm follow at the end, with their guides in
+[gateways/](gateways/README.md). Run `sandpay compat` to check that all gateways agree on
+the same payment stories.
 
 - **supported** — implemented, and a contract test replays a *recorded* fixture for it.
 - **partial** — implemented and tested, but not yet checked against a real recording,
@@ -97,3 +100,34 @@ and the record-fixture skill), so nothing below is marked supported.
 | PHP | missing | Not checked yet |
 | Java | missing | Not checked yet |
 | Go | missing | Not checked yet |
+
+## Other gateways
+
+All endpoints below are **partial**: implemented and tested against shapes written from
+each gateway's public documentation, not yet against recorded sandbox traffic.
+
+| Gateway | Endpoint | Status |
+| --- | --- | --- |
+| PhonePe | POST /v1/oauth/token | partial |
+| PhonePe | POST /checkout/v2/pay | partial |
+| PhonePe | POST /checkout/v2/sdk/order | partial |
+| PhonePe | GET /checkout/v2/order/:merchantOrderId/status | partial |
+| PhonePe | POST /payments/v2/refund | partial |
+| PhonePe | GET /payments/v2/refund/:merchantRefundId/status | partial |
+| PhonePe | S2S callbacks (order completed/failed, refund accepted/completed/failed) | partial |
+| Cashfree | POST /pg/orders, GET/PATCH /pg/orders/:id | partial |
+| Cashfree | POST /pg/orders/sessions (UPI collect, intent, QR; link for others) | partial |
+| Cashfree | GET /pg/orders/:id/payments[/:cf_payment_id] | partial |
+| Cashfree | POST/GET /pg/orders/:id/refunds[/:refund_id] | partial |
+| Cashfree | Webhooks 2023-08-01 (payment success/failed/user dropped, refund status) | partial |
+| PayU | POST /_payment (hash-checked form) and surl/furl returns | partial |
+| PayU | postservice verify_payment, cancel_refund_transaction, check_action_status | partial |
+| PayU | Payment and refund webhooks (urlencoded) | partial |
+| Paytm | POST /theia/api/v1/initiateTransaction, showPaymentPage | partial |
+| Paytm | POST /v3/order/status | partial |
+| Paytm | POST /refund/apply, /v2/refund/status | partial |
+| Paytm | Callback and S2S notification with CHECKSUMHASH | partial |
+| Paytm | Subscriptions, native (non-redirect) card APIs | missing |
+| PhonePe | AutoPay (UPI mandates) | missing |
+| Cashfree | Payment links, settlements, splits | missing |
+| PayU | Payment links, mandates (si_details) | missing |

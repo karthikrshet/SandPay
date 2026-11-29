@@ -9,5 +9,5 @@ When an ADR is accepted, add a one-line summary to .claude/memory/decisions.md.
 | 0002 | The event log is the store; SQLite deferred |
 | 0003 | How SDKs connect to SandPay |
 | 0004 | Providers are plug-ins |
-| [0005](0005-multi-gateway.md) | One engine, many gateways | accepted |
-| [0006](0006-razorpay-style-ui.md) | Razorpay-style look, SandPay's own brand | accepted |
+| [0005](0005-multi-gateway.md) | One engine, many gateways |
+| [0006](0006-razorpay-style-ui.md) | Razorpay-style look, SandPay's own brand |
