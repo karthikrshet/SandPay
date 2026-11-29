@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createSandPay, DEFAULT_WEBHOOK_SECRET, loadRecording, replayEvents, type SandPay, type SandPayDependencies } from '@sandpay/server';
 import { banner, createStyle } from './banner.ts';
-import { parseStartOptions, UsageError } from './options.ts';
+import { parseGateways, parseStartOptions, UsageError } from './options.ts';
+import { adminHooks, formatMatrix, runCompatSuite } from '@sandpay/compat';
+import type { GatewayId } from '@sandpay/core';
 import { callServer, readSession, removeSession, writeSession } from './session.ts';
 
 export interface Io {
@@ -41,6 +43,9 @@ Usage
   sandpay scenario run <file|id>   run a YAML scenario on a running server [--port N]
   sandpay replay <session.jsonl> --webhook <url> [--webhook-secret s] [--events a,b]
                                     re-send a recorded session's webhooks; exit 1 on any failure
+  sandpay compat [-g list] [--scenario id]
+                                    check every gateway agrees on the same payment stories
+                                    [--port N]; exit 1 on any difference
   sandpay help | --version
 
 Start options
@@ -192,6 +197,32 @@ async function scenario(argv: string[], io: Io): Promise<Result> {
   return { code: result.ok ? 0 : 1 };
 }
 
+async function compat(argv: string[], io: Io): Promise<Result> {
+  let values;
+  try {
+    ({ values } = parseArgs({ args: argv, options: { port: { type: 'string', short: 'p' }, gateways: { type: 'string', short: 'g' }, scenario: { type: 'string', multiple: true } }, strict: true, allowPositionals: false }));
+  } catch (error) {
+    throw new UsageError(error instanceof Error ? error.message : String(error));
+  }
+  const port = Number(values.port ?? io.env.SANDPAY_PORT ?? 4010);
+  if (!Number.isInteger(port)) throw new UsageError('--port must be a number');
+  const session = readSession(port, io.env);
+  const health = (await (await fetch(`${session.url}/_sandpay/health`)).json()) as { gateways?: { id: GatewayId }[] };
+  const enabled = health.gateways?.map((g) => g.id) ?? ['razorpay'];
+  const gateways = values.gateways ? parseGateways(values.gateways).filter((g) => enabled.includes(g)) : enabled;
+  if (gateways.length === 0) throw new UsageError(`none of those gateways is enabled on this server (enabled: ${enabled.join(', ')})`);
+  const style = createStyle(io.color);
+  io.out(style.dim(`Running the compatibility suite on ${gateways.join(', ')} at ${session.url}…`));
+  const results = await runCompatSuite({
+    baseUrl: session.url,
+    gateways,
+    hooks: adminHooks(session.url, session.token),
+    ...(values.scenario?.length && { scenarios: values.scenario }),
+  });
+  io.out(formatMatrix(results));
+  return { code: results.every((r) => r.ok) ? 0 : 1 };
+}
+
 async function replay(argv: string[], io: Io): Promise<Result> {
   const { values, positionals } = parseArgs({
     args: argv,
@@ -238,6 +269,8 @@ export async function main(argv: string[], io: Io): Promise<Result> {
         return await scenario(rest, io);
       case 'replay':
         return await replay(rest, io);
+      case 'compat':
+        return await compat(rest, io);
       case 'help':
       case '--help':
       case '-h':
