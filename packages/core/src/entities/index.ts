@@ -29,6 +29,11 @@ export interface Order {
   autoCapture: boolean | null;
   /** The gateway the order was created through; absent for Razorpay. */
   gateway?: Gateway;
+  /**
+   * Gateway-specific request fields a provider needs back later (redirect and callback URLs,
+   * PayU udf fields, chaos preset). Never serialized to Razorpay clients.
+   */
+  meta?: Record<string, string>;
   createdAt: UnixSeconds;
 }
 
