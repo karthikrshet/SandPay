@@ -38,7 +38,15 @@ export interface Order {
 }
 
 export type PaymentStatus = 'created' | 'authorized' | 'captured' | 'failed' | 'refunded';
-export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'wallet';
+/**
+ * Every method Indian gateways offer: UPI (intent, collect, QR), cards, netbanking,
+ * wallets, card EMI, cardless EMI, pay later (BNPL), bank transfer (NEFT/RTGS/IMPS) and
+ * app payments (CRED and similar).
+ */
+export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'wallet' | 'emi' | 'cardless_emi' | 'paylater' | 'bank_transfer' | 'app';
+
+export type UpiFlow = 'intent' | 'collect' | 'qr';
+export type CardType = 'credit' | 'debit' | 'prepaid';
 export type RefundState = 'partial' | 'full';
 
 export interface PaymentError {
@@ -65,6 +73,15 @@ export interface Payment {
   wallet: string | null;
   vpa: string | null;
   cardId: string | null;
+  /** UPI sub-flow; absent for non-UPI payments. */
+  upiFlow?: UpiFlow;
+  /** Card network and type for card and EMI payments. */
+  cardNetwork?: string;
+  cardType?: CardType;
+  /** Lender or app for cardless_emi, paylater and app payments (e.g. zestmoney, lazypay, cred). */
+  provider?: string;
+  /** Tenure in months for emi and cardless_emi. */
+  emiMonths?: number;
   amountRefunded: Paise;
   refundStatus: RefundState | null;
   /** Gateway fee including tax; set on capture. */
