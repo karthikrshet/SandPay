@@ -21,7 +21,7 @@ describe('resolveConfig', () => {
   it('refuses live or foreign keys', () => {
     expect(() => resolveConfig({ keys: [{ keyId: 'rzp_live_ABCDEFGHIJKLMN', keySecret: 's' }] })).toThrow(ConfigError);
     expect(() => resolveConfig({ keys: [] })).toThrow(/at least one/);
-    expect(() => resolveConfig({ keys: [{ keyId: 'lp_test_x', keySecret: '' }] })).toThrow(/no secret/);
+    expect(() => resolveConfig({ keys: [{ keyId: 'sp_test_x', keySecret: '' }] })).toThrow(/no secret/);
   });
 
   it('validates webhook targets and allowed origins', () => {

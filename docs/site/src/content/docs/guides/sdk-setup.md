@@ -63,5 +63,5 @@ curl -u rzp_test_SandPayDemo001:sandpay_demo_secret \
 ## Keys
 
 SandPay accepts the built-in demo key and any key you pass with `--key id:secret`, as
-long as the id starts with `rzp_test_` or `lp_test_`. Keys starting with `rzp_live_` are
+long as the id starts with `rzp_test_` or `sp_test_`. Keys starting with `rzp_live_` are
 always refused with a `401`.

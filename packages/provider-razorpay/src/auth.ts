@@ -8,7 +8,7 @@ export interface ApiKey {
   keySecret: string;
 }
 
-export const TEST_KEY_PREFIXES = ['rzp_test_', 'lp_test_'] as const;
+export const TEST_KEY_PREFIXES = ['rzp_test_', 'sp_test_'] as const;
 
 export const isTestKeyId = (keyId: string): boolean => TEST_KEY_PREFIXES.some((prefix) => keyId.startsWith(prefix));
 export const isLiveKeyId = (keyId: string): boolean => keyId.startsWith('rzp_live_');
@@ -28,7 +28,7 @@ export function safeEqual(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-export const LIVE_KEY_MESSAGE = 'SandPay never accepts live keys. Use a test key (rzp_test_ or lp_test_) and keep live secrets out of local tools.';
+export const LIVE_KEY_MESSAGE = 'SandPay never accepts live keys. Use a test key (rzp_test_ or sp_test_) and keep live secrets out of local tools.';
 
 export type AuthResult = { ok: true; key: ApiKey } | { ok: false; error: ApiError };
 

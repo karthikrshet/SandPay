@@ -85,7 +85,7 @@ export function resolveConfig(overrides: Partial<SandPayConfig> = {}): SandPayCo
   }
   if (config.keys.length === 0) throw new ConfigError('at least one API key is required');
   for (const key of config.keys) {
-    if (!isTestKeyId(key.keyId)) throw new ConfigError(`key ${key.keyId.slice(0, 9)}… is not a test key; SandPay only accepts rzp_test_ or lp_test_ keys`);
+    if (!isTestKeyId(key.keyId)) throw new ConfigError(`key ${key.keyId.slice(0, 9)}… is not a test key; SandPay only accepts rzp_test_ or sp_test_ keys`);
     if (!key.keySecret) throw new ConfigError(`key ${key.keyId} has no secret`);
   }
   if (!Number.isInteger(config.refundDelaySeconds) || config.refundDelaySeconds < 0) throw new ConfigError('refundDelaySeconds must be a non-negative integer');

@@ -43,7 +43,7 @@ describe('authenticate', () => {
 describe('helpers', () => {
   it('recognises both test key prefixes', () => {
     expect(isTestKeyId('rzp_test_x')).toBe(true);
-    expect(isTestKeyId('lp_test_x')).toBe(true);
+    expect(isTestKeyId('sp_test_x')).toBe(true);
     expect(isTestKeyId('rzp_live_x')).toBe(false);
   });
 

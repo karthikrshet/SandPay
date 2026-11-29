@@ -23,7 +23,7 @@ sandpay help | --version
 | `--host <addr>` | `127.0.0.1` | Bind address. Anything but loopback needs `--allow-public`. |
 | `--allow-public` | off | Allow a public `--host`. Requires `--dashboard-password`. |
 | `--dashboard-password <p>` | none | Password login for the dashboard. |
-| `--key <id:secret>` | demo key | API key, repeatable. Id must start `rzp_test_` or `lp_test_`. |
+| `--key <id:secret>` | demo key | API key, repeatable. Id must start `rzp_test_` or `sp_test_`. |
 | `--webhook <url>` | none | Webhook target, repeatable. |
 | `--webhook-secret <s>` | `sandpay_webhook_secret` | Secret for `X-Razorpay-Signature`. |
 | `--webhook-events <a,b>` | all | Only send these events. |
