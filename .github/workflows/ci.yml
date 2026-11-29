@@ -104,6 +104,27 @@ jobs:
       - run: pnpm build
       - run: pnpm smoke:package
 
+  # Every gateway through its own API: the same stories must end in the same states.
+  compat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Start SandPay with all gateways and run sandpay compat
+        env:
+          SANDPAY_HOME: ${{ runner.temp }}/sandpay
+        run: |
+          node packages/cli/dist/sandpay.js start --port 4010 --seed ci &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4010/_sandpay/health && break; sleep 1; done
+          node packages/cli/dist/sandpay.js compat --port 4010
+      - run: pnpm --filter sandpay-example-multi-gateway test
+
   docs:
     runs-on: ubuntu-latest
     steps:
