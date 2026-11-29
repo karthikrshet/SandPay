@@ -1,0 +1,87 @@
+name: SandPay
+description: Start a SandPay server (Razorpay-compatible payment emulator) in the background for tests. Not affiliated with Razorpay.
+author: SandPay contributors
+branding:
+  icon: credit-card
+  color: blue
+
+inputs:
+  version:
+    description: sandpay version to run from npm (e.g. 0.1.0). Ignored when `package` is set.
+    default: latest
+  package:
+    description: Install from this tarball or path instead of npm (used to test unreleased builds).
+    default: ''
+  port:
+    description: Port to listen on.
+    default: '4010'
+  webhook:
+    description: Webhook URL(s) to deliver to, one per line.
+    default: ''
+  webhook-secret:
+    description: Secret for X-Razorpay-Signature.
+    default: sandpay_webhook_secret
+  args:
+    description: Extra flags for `sandpay start`, e.g. "--no-auto-capture --seed ci".
+    default: ''
+  scenario:
+    description: Optional scenario file or gallery id to run once the server is up. The step fails if it fails.
+    default: ''
+
+outputs:
+  url:
+    description: Base URL to give your SDK, e.g. http://127.0.0.1:4010
+    value: ${{ steps.start.outputs.url }}
+  key-id:
+    description: Demo key id.
+    value: rzp_test_SandPayDemo001
+  key-secret:
+    description: Demo key secret.
+    value: sandpay_demo_secret
+
+runs:
+  using: composite
+  steps:
+    - name: Install SandPay
+      shell: bash
+      env:
+        LP_VERSION: ${{ inputs.version }}
+        LP_PACKAGE: ${{ inputs.package }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/sandpay" && cd "$RUNNER_TEMP/sandpay"
+        echo '{"name":"sandpay-action","private":true}' > package.json
+        npm install --no-audit --no-fund "${LP_PACKAGE:-sandpay@$LP_VERSION}"
+    - name: Start SandPay
+      id: start
+      shell: bash
+      env:
+        LP_PORT: ${{ inputs.port }}
+        LP_WEBHOOKS: ${{ inputs.webhook }}
+        LP_SECRET: ${{ inputs.webhook-secret }}
+        LP_ARGS: ${{ inputs.args }}
+      run: |
+        flags=(--port "$LP_PORT" --webhook-secret "$LP_SECRET")
+        while IFS= read -r url; do [ -n "$url" ] && flags+=(--webhook "$url"); done <<< "$LP_WEBHOOKS"
+        read -r -a extra <<< "$LP_ARGS"
+        export SANDPAY_HOME="$RUNNER_TEMP/sandpay/home"
+        nohup node "$RUNNER_TEMP/sandpay/node_modules/sandpay/dist/sandpay.js" start "${flags[@]}" "${extra[@]}" > "$RUNNER_TEMP/sandpay/server.log" 2>&1 &
+        for i in $(seq 1 30); do
+          if curl -sf "http://127.0.0.1:$LP_PORT/_sandpay/health" > /dev/null; then
+            echo "url=http://127.0.0.1:$LP_PORT" >> "$GITHUB_OUTPUT"
+            echo "SANDPAY_URL=http://127.0.0.1:$LP_PORT" >> "$GITHUB_ENV"
+            echo "SANDPAY_HOME=$SANDPAY_HOME" >> "$GITHUB_ENV"
+            echo "SandPay is up on port $LP_PORT"
+            exit 0
+          fi
+          sleep 1
+        done
+        cat "$RUNNER_TEMP/sandpay/server.log"
+        echo "::error::SandPay did not start"
+        exit 1
+    - name: Run scenario
+      if: inputs.scenario != ''
+      shell: bash
+      env:
+        LP_PORT: ${{ inputs.port }}
+        LP_SCENARIO: ${{ inputs.scenario }}
+      run: node "$RUNNER_TEMP/sandpay/node_modules/sandpay/dist/sandpay.js" scenario run "$LP_SCENARIO" --port "$LP_PORT"
