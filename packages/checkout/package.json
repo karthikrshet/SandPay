@@ -1,0 +1,21 @@
+{
+  "name": "@sandpay/checkout",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./build": "./build.ts",
+    "./dist/checkout.js": "./dist/checkout.js"
+  },
+  "dependencies": {
+    "preact": "^11.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.3"
+  },
+  "scripts": {
+    "build": "node --experimental-strip-types --no-warnings build.ts"
+  }
+}
