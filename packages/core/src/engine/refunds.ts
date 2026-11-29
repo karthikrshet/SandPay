@@ -1,4 +1,4 @@
-import type { Notes, Paise, Payment, Refund, RefundSpeed } from '../entities/index.ts';
+import type { Gateway, Notes, Paise, Payment, Refund, RefundSpeed } from '../entities/index.ts';
 import { assertTransition } from '../machines/index.ts';
 import type { EngineContext } from './context.ts';
 import { EngineError, notFound } from './errors.ts';
@@ -50,6 +50,16 @@ export function createRefundOps(ctx: EngineContext, payments: PaymentOps) {
     listRefunds(filter: RefundFilter = {}): Refund[] {
       const all = [...ctx.state.refunds.values()].reverse();
       return filter.paymentId ? all.filter((r) => r.paymentId === filter.paymentId) : all;
+    },
+
+    /** Finds a refund by the merchant's refund id (its receipt) among one gateway's payments. */
+    findRefundByReference(gateway: Gateway, reference: string): Refund | undefined {
+      for (const refund of ctx.state.refunds.values()) {
+        if (refund.receipt !== reference) continue;
+        const payment = payments.findPayment(refund.paymentId);
+        if ((payment?.gateway ?? 'razorpay') === gateway) return refund;
+      }
+      return undefined;
     },
 
     updateRefundNotes(id: string, notes: Notes): Refund {

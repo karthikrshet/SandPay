@@ -72,3 +72,13 @@ describe('refunds', () => {
     expect(refunds.listRefunds({ paymentId: 'pay_other000000000' })).toEqual([]);
   });
 });
+
+describe('refund references', () => {
+  it('finds refunds by merchant refund id within the payment gateway', () => {
+    const { refunds, payment } = setup();
+    const refund = refunds.createRefund(payment.id, { amount: 100, receipt: 'MR-1' });
+    expect(refunds.findRefundByReference('razorpay', 'MR-1')?.id).toBe(refund.id);
+    expect(refunds.findRefundByReference('phonepe', 'MR-1')).toBeUndefined();
+    expect(refunds.findRefundByReference('razorpay', 'MR-2')).toBeUndefined();
+  });
+});
