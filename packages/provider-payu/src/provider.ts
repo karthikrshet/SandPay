@@ -2,7 +2,7 @@
 import type { Provider } from '@sandpay/core';
 import { assertTestCredential, DEMO_CREDENTIALS, type GatewayCredential, type OutcomeOdds } from '@sandpay/gateway-kit';
 import type { FastifyInstance } from 'fastify';
-import { payuHosted } from './hosted.ts';
+import { payuHosted, payuInvoiceHosted } from './hosted.ts';
 import { payuRoutes } from './routes.ts';
 import { payuWebhookFormat } from './webhook-format.ts';
 
@@ -21,8 +21,10 @@ export function payuProvider(options: PayuProviderOptions = {}): Provider<Fastif
     name: 'payu',
     isTestKeyId: (id) => !/^prod/i.test(id),
     async register(app, context) {
-      await payuRoutes(app, { engine: context.engine, credentials, faults: context.apiFaults, random: context.random });
-      await payuHosted(app, { engine: context.engine, salt, merchantName: options.merchantName ?? 'SandPay Demo Store', ...(options.odds && { odds: options.odds }), random: context.random });
+      await payuRoutes(app, { engine: context.engine, credentials, faults: context.apiFaults, random: context.random, publicUrl: context.publicUrl, ...(options.odds && { odds: options.odds }) });
+      const hosted = { engine: context.engine, salt, merchantName: options.merchantName ?? 'SandPay Demo Store', ...(options.odds && { odds: options.odds }), random: context.random };
+      await payuHosted(app, hosted);
+      await payuInvoiceHosted(app, hosted);
     },
     webhookFormat: (context) => payuWebhookFormat(context.engine, salt),
   };
