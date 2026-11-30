@@ -7,9 +7,9 @@ export interface HttpResponse {
   json<T>(): T;
 }
 
-export async function request(url: string, init: { method?: string; headers?: Record<string, string>; json?: unknown; form?: Record<string, string> } = {}): Promise<HttpResponse> {
+export async function request(url: string, init: { method?: string; headers?: Record<string, string>; json?: unknown; form?: Record<string, string>; body?: string } = {}): Promise<HttpResponse> {
   const headers: Record<string, string> = { ...init.headers };
-  let body: string | undefined;
+  let body: string | undefined = init.body;
   if (init.json !== undefined) {
     headers['content-type'] = 'application/json';
     body = JSON.stringify(init.json);
