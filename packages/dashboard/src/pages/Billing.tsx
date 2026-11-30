@@ -1,7 +1,17 @@
 // Payment links (with customers), subscriptions (with plans) and settlements.
-import { useState } from 'react';
-import { api, useApi } from '../api.ts';
-import { Badge, Button, Card, Empty, ErrorBox, formatMoney, formatTime, Table } from '../components/ui.tsx';
+import { useState } from "react";
+import { api, useApi } from "../api.ts";
+import {
+  Badge,
+  Button,
+  Card,
+  Empty,
+  ErrorBox,
+  formatMoney,
+  formatTime,
+  GATEWAY_NAMES,
+  Table,
+} from "../components/ui.tsx";
 
 interface WireLink {
   id: string;
@@ -58,40 +68,73 @@ function useAction(reload: () => void) {
   const [error, setError] = useState<string | null>(null);
   const run = (path: string) => {
     setError(null);
-    api(path, { method: 'POST' }).then(reload, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    api(path, { method: "POST" }).then(reload, (e: unknown) =>
+      setError(e instanceof Error ? e.message : String(e)),
+    );
   };
   return { error, run };
 }
 
 export function LinksPage() {
-  const links = useApi<{ items: WireLink[] }>('/payment-links');
-  const customers = useApi<{ items: WireCustomer[] }>('/customers');
+  const links = useApi<{ items: WireLink[] }>("/payment-links");
+  const customers = useApi<{ items: WireCustomer[] }>("/customers");
   const { error, run } = useAction(links.reload);
   return (
     <div className="grid gap-4">
       <Card title="Payment links">
-        {(error ?? links.error) && <ErrorBox message={error ?? links.error ?? ''} />}
+        {(error ?? links.error) && (
+          <ErrorBox message={error ?? links.error ?? ""} />
+        )}
         {!links.data && !links.error && <Empty>Loading…</Empty>}
-        {links.data?.items.length === 0 && <Empty>No payment links yet. Create one with POST /v1/payment_links.</Empty>}
+        {links.data?.items.length === 0 && (
+          <Empty>
+            No payment links yet. Create one with POST /v1/payment_links.
+          </Empty>
+        )}
         {links.data && links.data.items.length > 0 && (
-          <Table head={['Link', 'Reference', 'Amount', 'Paid', 'Status', 'Expires', '']}>
+          <Table
+            head={[
+              "Link",
+              "Reference",
+              "Amount",
+              "Paid",
+              "Status",
+              "Expires",
+              "",
+            ]}
+          >
             {links.data.items.map((l) => (
               <tr key={l.id}>
                 <td className="px-3 py-2">
-                  <a className="font-mono text-sp-primary hover:underline" href={l.short_url} target="_blank" rel="noreferrer">
+                  <a
+                    className="font-mono text-sp-primary hover:underline"
+                    href={l.short_url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     {l.id}
                   </a>
                 </td>
-                <td className="px-3 py-2">{l.reference_id || '—'}</td>
-                <td className="whitespace-nowrap px-3 py-2">{formatMoney(l.amount, l.currency)}</td>
-                <td className="whitespace-nowrap px-3 py-2">{formatMoney(l.amount_paid, l.currency)}</td>
+                <td className="px-3 py-2">{l.reference_id || "—"}</td>
+                <td className="whitespace-nowrap px-3 py-2">
+                  {formatMoney(l.amount, l.currency)}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2">
+                  {formatMoney(l.amount_paid, l.currency)}
+                </td>
                 <td className="px-3 py-2">
                   <Badge status={l.status} />
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 text-sp-muted">{l.expire_by ? formatTime(l.expire_by) : 'never'}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-sp-muted">
+                  {l.expire_by ? formatTime(l.expire_by) : "never"}
+                </td>
                 <td className="px-3 py-2">
-                  {(l.status === 'created' || l.status === 'partially_paid') && (
-                    <Button variant="danger" onClick={() => run(`/payment-links/${l.id}/cancel`)}>
+                  {(l.status === "created" ||
+                    l.status === "partially_paid") && (
+                    <Button
+                      variant="danger"
+                      onClick={() => run(`/payment-links/${l.id}/cancel`)}
+                    >
                       Cancel
                     </Button>
                   )}
@@ -104,14 +147,16 @@ export function LinksPage() {
       <Card title="Customers">
         {customers.data?.items.length === 0 && <Empty>No customers yet.</Empty>}
         {customers.data && customers.data.items.length > 0 && (
-          <Table head={['Customer', 'Name', 'Email', 'Contact', 'Created']}>
+          <Table head={["Customer", "Name", "Email", "Contact", "Created"]}>
             {customers.data.items.map((c) => (
               <tr key={c.id}>
                 <td className="px-3 py-2 font-mono">{c.id}</td>
-                <td className="px-3 py-2">{c.name ?? '—'}</td>
-                <td className="px-3 py-2">{c.email ?? '—'}</td>
-                <td className="px-3 py-2">{c.contact ?? '—'}</td>
-                <td className="whitespace-nowrap px-3 py-2 text-sp-muted">{formatTime(c.created_at)}</td>
+                <td className="px-3 py-2">{c.name ?? "—"}</td>
+                <td className="px-3 py-2">{c.email ?? "—"}</td>
+                <td className="px-3 py-2">{c.contact ?? "—"}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-sp-muted">
+                  {formatTime(c.created_at)}
+                </td>
               </tr>
             ))}
           </Table>
@@ -122,36 +167,64 @@ export function LinksPage() {
 }
 
 export function SubscriptionsPage() {
-  const { data, error, reload } = useApi<{ plans: WirePlan[]; items: WireSubscription[] }>('/subscriptions');
+  const { data, error, reload } = useApi<{
+    plans: WirePlan[];
+    items: WireSubscription[];
+  }>("/subscriptions");
   const action = useAction(reload);
   const plans = new Map(data?.plans.map((p) => [p.id, p]));
   return (
     <Card title="Subscriptions">
-      {(action.error ?? error) && <ErrorBox message={action.error ?? error ?? ''} />}
+      {(action.error ?? error) && (
+        <ErrorBox message={action.error ?? error ?? ""} />
+      )}
       {!data && !error && <Empty>Loading…</Empty>}
-      {data?.items.length === 0 && <Empty>No subscriptions yet. Create a plan and a subscription with the API, or run a subscription scenario.</Empty>}
+      {data?.items.length === 0 && (
+        <Empty>
+          No subscriptions yet. Create a plan and a subscription with the API,
+          or run a subscription scenario.
+        </Empty>
+      )}
       {data && data.items.length > 0 && (
-        <Table head={['Subscription', 'Plan', 'Status', 'Paid', 'Next charge', '']}>
+        <Table
+          head={["Subscription", "Plan", "Status", "Paid", "Next charge", ""]}
+        >
           {data.items.map((s) => {
             const plan = plans.get(s.plan_id);
             return (
               <tr key={s.id}>
                 <td className="px-3 py-2">
-                  <a className="font-mono text-sp-primary hover:underline" href={s.short_url} target="_blank" rel="noreferrer">
+                  <a
+                    className="font-mono text-sp-primary hover:underline"
+                    href={s.short_url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     {s.id}
                   </a>
                 </td>
-                <td className="px-3 py-2">{plan ? `${plan.item.name} · ${formatMoney(plan.item.amount, plan.item.currency)} / ${plan.interval > 1 ? `${plan.interval} ` : ''}${plan.period}` : s.plan_id}</td>
+                <td className="px-3 py-2">
+                  {plan
+                    ? `${plan.item.name} · ${formatMoney(plan.item.amount, plan.item.currency)} / ${plan.interval > 1 ? `${plan.interval} ` : ""}${plan.period}`
+                    : s.plan_id}
+                </td>
                 <td className="px-3 py-2">
                   <Badge status={s.status} />
                 </td>
                 <td className="px-3 py-2">
                   {s.paid_count} / {s.total_count}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 text-sp-muted">{s.charge_at ? formatTime(s.charge_at) : '—'}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-sp-muted">
+                  {s.charge_at ? formatTime(s.charge_at) : "—"}
+                </td>
                 <td className="px-3 py-2">
-                  {!['cancelled', 'completed'].includes(s.status) && (
-                    <Button variant="danger" onClick={() => action.run(`/subscriptions/${s.id}/cancel`)}>
+                  {!["cancelled", "completed"].includes(s.status) && (
+                    <Button
+                      variant="danger"
+                      onClick={() =>
+                        action.run(`/subscriptions/${s.id}/cancel`)
+                      }
+                    >
                       Cancel
                     </Button>
                   )}
@@ -161,35 +234,151 @@ export function SubscriptionsPage() {
           })}
         </Table>
       )}
-      <p className="mt-3 text-sm text-sp-muted">Renewals run on the emulator clock: use the Time screen to fast-forward through billing cycles.</p>
+      <p className="mt-3 text-sm text-sp-muted">
+        Renewals run on the emulator clock: use the Time screen to fast-forward
+        through billing cycles.
+      </p>
     </Card>
   );
 }
 
-export function SettlementsPage() {
-  const { data, error } = useApi<{ items: WireSettlement[] }>('/settlements');
+interface ReportTotals {
+  gross: string;
+  fees: string;
+  tax: string;
+  refunds: string;
+  net: string;
+  settled: string;
+  pending: string;
+}
+
+/** Per-gateway settlement report with a CSV download (same data as GET /reports/settlements). */
+function SettlementReport() {
+  const [gateway, setGateway] = useState("");
+  const query = gateway ? `?gateway=${gateway}` : "";
+  const { data, error } = useApi<{ totals: Record<string, ReportTotals> }>(
+    `/reports/settlements${query}`,
+  );
+  const rows = Object.entries(data?.totals ?? {});
   return (
-    <Card title="Settlements">
+    <Card title="Settlement report">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <label className="text-sm text-sp-muted" htmlFor="report-gateway">
+          Gateway
+        </label>
+        <select
+          id="report-gateway"
+          className="rounded border border-sp-border bg-white px-2 py-1 text-sm"
+          value={gateway}
+          onChange={(e) => setGateway(e.target.value)}
+        >
+          <option value="">All gateways</option>
+          {Object.entries(GATEWAY_NAMES).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <a
+          className="rounded bg-sp-primary px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
+          href={`/_sandpay/api/reports/settlements?format=csv${gateway ? `&gateway=${gateway}` : ""}`}
+          download
+        >
+          Download CSV
+        </a>
+      </div>
       {error && <ErrorBox message={error} />}
-      {!data && !error && <Empty>Loading…</Empty>}
-      {data?.items.length === 0 && <Empty>No settlements yet. Captured payments settle T+2 days later; fast-forward on the Time screen.</Empty>}
-      {data && data.items.length > 0 && (
-        <Table head={['Settlement', 'Net amount', 'Fees', 'Tax', 'UTR', 'Items', 'Created']}>
-          {data.items.map((s) => (
-            <tr key={s.id}>
-              <td className="px-3 py-2 font-mono">{s.id}</td>
-              <td className="whitespace-nowrap px-3 py-2 font-semibold">{formatMoney(s.amount)}</td>
-              <td className="whitespace-nowrap px-3 py-2">{formatMoney(s.fees)}</td>
-              <td className="whitespace-nowrap px-3 py-2">{formatMoney(s.tax)}</td>
-              <td className="px-3 py-2 font-mono">{s.utr}</td>
-              <td className="px-3 py-2 text-sm text-sp-muted">
-                {s.payment_ids.length} payments, {s.refund_ids.length} refunds, {s.dispute_ids.length} disputes
-              </td>
-              <td className="whitespace-nowrap px-3 py-2 text-sp-muted">{formatTime(s.created_at)}</td>
+      {data && rows.length === 0 && (
+        <Empty>No captured payments for this gateway yet.</Empty>
+      )}
+      {rows.length > 0 && (
+        <Table
+          head={[
+            "Gateway",
+            "Gross",
+            "Fees",
+            "Tax",
+            "Refunds",
+            "Net",
+            "Settled",
+            "Pending",
+          ]}
+        >
+          {rows.map(([id, t]) => (
+            <tr key={id}>
+              <td className="px-3 py-2">{GATEWAY_NAMES[id] ?? id}</td>
+              {[
+                t.gross,
+                t.fees,
+                t.tax,
+                t.refunds,
+                t.net,
+                t.settled,
+                t.pending,
+              ].map((v, i) => (
+                <td key={i} className="whitespace-nowrap px-3 py-2 font-mono">
+                  ₹{v}
+                </td>
+              ))}
             </tr>
           ))}
         </Table>
       )}
     </Card>
+  );
+}
+
+export function SettlementsPage() {
+  const { data, error } = useApi<{ items: WireSettlement[] }>("/settlements");
+  return (
+    <>
+      <SettlementReport />
+      <Card title="Settlements">
+        {error && <ErrorBox message={error} />}
+        {!data && !error && <Empty>Loading…</Empty>}
+        {data?.items.length === 0 && (
+          <Empty>
+            No settlements yet. Captured payments settle T+2 days later;
+            fast-forward on the Time screen.
+          </Empty>
+        )}
+        {data && data.items.length > 0 && (
+          <Table
+            head={[
+              "Settlement",
+              "Net amount",
+              "Fees",
+              "Tax",
+              "UTR",
+              "Items",
+              "Created",
+            ]}
+          >
+            {data.items.map((s) => (
+              <tr key={s.id}>
+                <td className="px-3 py-2 font-mono">{s.id}</td>
+                <td className="whitespace-nowrap px-3 py-2 font-semibold">
+                  {formatMoney(s.amount)}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2">
+                  {formatMoney(s.fees)}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2">
+                  {formatMoney(s.tax)}
+                </td>
+                <td className="px-3 py-2 font-mono">{s.utr}</td>
+                <td className="px-3 py-2 text-sm text-sp-muted">
+                  {s.payment_ids.length} payments, {s.refund_ids.length}{" "}
+                  refunds, {s.dispute_ids.length} disputes
+                </td>
+                <td className="whitespace-nowrap px-3 py-2 text-sp-muted">
+                  {formatTime(s.created_at)}
+                </td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
+    </>
   );
 }
