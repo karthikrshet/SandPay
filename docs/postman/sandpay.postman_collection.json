@@ -1,0 +1,1305 @@
+{
+  "info": {
+    "name": "SandPay — every gateway",
+    "description": "Requests for every gateway SandPay emulates, against a local server. All credentials are SandPay demo values; SandPay refuses live keys.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4010"
+    },
+    {
+      "key": "sandpayToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Razorpay",
+      "description": "Basic auth with the demo key. The SDK adds /v1 itself.",
+      "item": [
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Basic cnpwX3Rlc3RfU2FuZFBheURlbW8wMDE6c2FuZHBheV9kZW1vX3NlY3JldA=="
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 50000,\n  \"currency\": \"INR\",\n  \"receipt\": \"{{ref}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('razorpayOrderId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fetch order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Basic cnpwX3Rlc3RfU2FuZFBheURlbW8wMDE6c2FuZHBheV9kZW1vX3NlY3JldA=="
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders/{{razorpayOrderId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "PhonePe",
+      "description": "O-Bearer token from /v1/oauth/token, then the PG v2 checkout APIs.",
+      "item": [
+        {
+          "name": "Get token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/apis/pg-sandbox/v1/oauth/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "SANDPAYTEST_CLIENT"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "sandpay_phonepe_secret"
+                },
+                {
+                  "key": "client_version",
+                  "value": "1"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('phonepeToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "O-Bearer {{phonepeToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/apis/pg-sandbox/checkout/v2/pay",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"merchantOrderId\": \"{{ref}}\",\n  \"amount\": 10000,\n  \"paymentFlow\": {\n    \"type\": \"PG_CHECKOUT\",\n    \"merchantUrls\": {\n      \"redirectUrl\": \"http://localhost:3000/phonepe/return\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());",
+                  "pm.collectionVariables.set('phonepeOrder', pm.variables.get('ref'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "O-Bearer {{phonepeToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/apis/pg-sandbox/checkout/v2/order/{{phonepeOrder}}/status"
+          }
+        },
+        {
+          "name": "Autopay setup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "O-Bearer {{phonepeToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/apis/pg-sandbox/subscriptions/v2/setup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"merchantOrderId\": \"{{ref}}\",\n  \"amount\": 100,\n  \"paymentFlow\": {\n    \"type\": \"SUBSCRIPTION_SETUP\",\n    \"merchantSubscriptionId\": \"MS{{ref}}\",\n    \"authWorkflowType\": \"TRANSACTION\",\n    \"amountType\": \"VARIABLE\",\n    \"maxAmount\": 99900,\n    \"frequency\": \"ON_DEMAND\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cashfree",
+      "description": "x-client-id / x-client-secret headers; base URL {{baseUrl}}/pg.",
+      "item": [
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "TEST_SANDPAY_APP_ID"
+              },
+              {
+                "key": "x-client-secret",
+                "value": "cfsk_ma_test_sandpay_secret"
+              },
+              {
+                "key": "x-api-version",
+                "value": "2023-08-01"
+              }
+            ],
+            "url": "{{baseUrl}}/pg/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{ref}}\",\n  \"order_amount\": 499,\n  \"order_currency\": \"INR\",\n  \"customer_details\": {\n    \"customer_id\": \"cust_1\",\n    \"customer_phone\": \"9876543210\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());",
+                  "pm.collectionVariables.set('cashfreeOrder', pm.variables.get('ref'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "TEST_SANDPAY_APP_ID"
+              },
+              {
+                "key": "x-client-secret",
+                "value": "cfsk_ma_test_sandpay_secret"
+              },
+              {
+                "key": "x-api-version",
+                "value": "2023-08-01"
+              }
+            ],
+            "url": "{{baseUrl}}/pg/orders/{{cashfreeOrder}}"
+          }
+        },
+        {
+          "name": "Create subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "TEST_SANDPAY_APP_ID"
+              },
+              {
+                "key": "x-client-secret",
+                "value": "cfsk_ma_test_sandpay_secret"
+              },
+              {
+                "key": "x-api-version",
+                "value": "2025-01-01"
+              }
+            ],
+            "url": "{{baseUrl}}/pg/subscriptions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subscription_id\": \"{{ref}}\",\n  \"customer_details\": {\n    \"customer_phone\": \"9876543210\"\n  },\n  \"plan_details\": {\n    \"plan_name\": \"Monthly\",\n    \"plan_type\": \"ON_DEMAND\",\n    \"plan_max_amount\": 999\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create payment link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-client-id",
+                "value": "TEST_SANDPAY_APP_ID"
+              },
+              {
+                "key": "x-client-secret",
+                "value": "cfsk_ma_test_sandpay_secret"
+              },
+              {
+                "key": "x-api-version",
+                "value": "2023-08-01"
+              }
+            ],
+            "url": "{{baseUrl}}/pg/links",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"link_id\": \"{{ref}}\",\n  \"link_amount\": 250,\n  \"link_currency\": \"INR\",\n  \"link_purpose\": \"Workshop seat\",\n  \"customer_details\": {\n    \"customer_phone\": \"9876543210\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PayU",
+      "description": "Hashes are sha512, computed in the pre-request scripts.",
+      "item": [
+        {
+          "name": "Checkout form (_payment)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/_payment",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "key",
+                  "value": "sp_test_key"
+                },
+                {
+                  "key": "txnid",
+                  "value": "{{ref}}"
+                },
+                {
+                  "key": "amount",
+                  "value": "10.00"
+                },
+                {
+                  "key": "productinfo",
+                  "value": "Course"
+                },
+                {
+                  "key": "firstname",
+                  "value": "Asha"
+                },
+                {
+                  "key": "email",
+                  "value": "asha@example.com"
+                },
+                {
+                  "key": "phone",
+                  "value": "9876543210"
+                },
+                {
+                  "key": "surl",
+                  "value": "http://localhost:3000/payu/success"
+                },
+                {
+                  "key": "furl",
+                  "value": "http://localhost:3000/payu/failure"
+                },
+                {
+                  "key": "hash",
+                  "value": "{{payuHash}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());",
+                  "const f = [pm.variables.get('payuKey') || 'sp_test_key', pm.variables.get('ref'), '10.00', 'Course', 'Asha', 'asha@example.com', '', '', '', '', '', '', '', '', '', '', 'sp_test_salt'];",
+                  "pm.variables.set('payuHash', CryptoJS.SHA512(f.join('|')).toString());",
+                  "pm.collectionVariables.set('payuTxn', pm.variables.get('ref'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verify_payment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/merchant/postservice.php?form=2",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "key",
+                  "value": "sp_test_key"
+                },
+                {
+                  "key": "command",
+                  "value": "verify_payment"
+                },
+                {
+                  "key": "var1",
+                  "value": "{{payuTxn}}"
+                },
+                {
+                  "key": "hash",
+                  "value": "{{payuHash}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('payuHash', CryptoJS.SHA512(['sp_test_key', 'verify_payment', pm.collectionVariables.get('payuTxn'), 'sp_test_salt'].join('|')).toString());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Paytm",
+      "description": "Paytm signs bodies with its paytmchecksum library (AES + SHA-256), which Postman cannot run. Use the SDK or SandPay’s compat driver; this request shows the shape.",
+      "item": [
+        {
+          "name": "Initiate transaction (sign with paytmchecksum)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/theia/api/v1/initiateTransaction?mid=SANDPAYTEST0000001&orderId={{ref}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": {\n    \"requestType\": \"Payment\",\n    \"mid\": \"SANDPAYTEST0000001\",\n    \"websiteName\": \"WEBSTAGING\",\n    \"orderId\": \"{{ref}}\",\n    \"txnAmount\": {\n      \"value\": \"1.00\",\n      \"currency\": \"INR\"\n    },\n    \"userInfo\": {\n      \"custId\": \"CUST_1\"\n    }\n  },\n  \"head\": {\n    \"signature\": \"<paytmchecksum>\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CCAvenue",
+      "description": "encRequest is AES-128-CBC (key = md5(working key), IV 00..0f), hex encoded.",
+      "item": [
+        {
+          "name": "Initiate transaction",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/transaction/transaction.do?command=initiateTransaction",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "encRequest",
+                  "value": "{{ccEnc}}"
+                },
+                {
+                  "key": "access_code",
+                  "value": "AVSP00SANDPAYTEST"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());",
+                  "const plain = 'merchant_id=SANDPAYTEST1&order_id=' + pm.variables.get('ref') + '&amount=10.00&currency=INR&redirect_url=http://localhost:3000/cc/return&cancel_url=http://localhost:3000/cc/cancel';",
+                  "const enc = CryptoJS.AES.encrypt(plain, CryptoJS.MD5('SANDPAYCCAVENUEWORKINGKEY0000001'), { iv: CryptoJS.enc.Hex.parse('000102030405060708090a0b0c0d0e0f'), mode: CryptoJS.mode.CBC });",
+                  "pm.variables.set('ccEnc', enc.ciphertext.toString(CryptoJS.enc.Hex));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Easebuzz",
+      "description": "sha512(key|txnid|amount|productinfo|firstname|email|udf1…udf10|salt).",
+      "item": [
+        {
+          "name": "Initiate link",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/payment/initiateLink",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "key",
+                  "value": "SANDPAYTESTKEY"
+                },
+                {
+                  "key": "txnid",
+                  "value": "{{ref}}"
+                },
+                {
+                  "key": "amount",
+                  "value": "499.00"
+                },
+                {
+                  "key": "productinfo",
+                  "value": "Course"
+                },
+                {
+                  "key": "firstname",
+                  "value": "Asha"
+                },
+                {
+                  "key": "email",
+                  "value": "asha@example.com"
+                },
+                {
+                  "key": "phone",
+                  "value": "9876543210"
+                },
+                {
+                  "key": "surl",
+                  "value": "http://localhost:3000/ezb/s"
+                },
+                {
+                  "key": "furl",
+                  "value": "http://localhost:3000/ezb/f"
+                },
+                {
+                  "key": "hash",
+                  "value": "{{ezbHash}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());",
+                  "pm.variables.set('ezbHash', CryptoJS.SHA512(['SANDPAYTESTKEY', pm.variables.get('ref'), '499.00', 'Course', 'Asha', 'asha@example.com', '', '', '', '', '', '', '', '', '', '', 'SANDPAYTESTSALT'].join('|')).toString());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Instamojo",
+      "description": "OAuth client_credentials, then v2 payment requests.",
+      "item": [
+        {
+          "name": "Get token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/oauth2/token/",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "test_sandpay_client"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "test_sandpay_secret"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('instamojoToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create payment request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{instamojoToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v2/payment_requests/",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "purpose",
+                  "value": "Workshop"
+                },
+                {
+                  "key": "amount",
+                  "value": "99"
+                },
+                {
+                  "key": "buyer_name",
+                  "value": "Asha"
+                },
+                {
+                  "key": "email",
+                  "value": "asha@example.com"
+                },
+                {
+                  "key": "redirect_url",
+                  "value": "http://localhost:3000/mojo/return"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Juspay",
+      "description": "Basic auth with the API key and an x-merchantid header; served under /juspay.",
+      "item": [
+        {
+          "name": "Create session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Basic U0FORFBBWVRFU1RBUElLRVk6"
+              },
+              {
+                "key": "x-merchantid",
+                "value": "sandpay_test"
+              }
+            ],
+            "url": "{{baseUrl}}/juspay/session",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{ref}}\",\n  \"amount\": \"10.00\",\n  \"customer_id\": \"cust_1\",\n  \"payment_page_client_id\": \"sandpay_test\",\n  \"return_url\": \"http://localhost:3000/juspay/return\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pine Labs Plural",
+      "description": "OAuth token, then checkout orders.",
+      "item": [
+        {
+          "name": "Get token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/v1/token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": \"sandpay-test-client\",\n  \"client_secret\": \"sandpay_plural_secret\",\n  \"grant_type\": \"client_credentials\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('pluralToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create checkout order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{pluralToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/checkout/v1/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"merchant_order_reference\": \"{{ref}}\",\n  \"order_amount\": {\n    \"value\": 50000,\n    \"currency\": \"INR\"\n  },\n  \"callback_url\": \"http://localhost:3000/plural/callback\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('pluralOrderId', pm.response.json().order_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{pluralToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pay/v1/orders/{{pluralOrderId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Zaakpay",
+      "description": "HMAC-SHA256 checksum over sorted name=value& pairs (transact) or the data JSON (checkTxn).",
+      "item": [
+        {
+          "name": "checkTxn",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/checkTxn?v=5",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "data",
+                  "value": "{{zpData}}"
+                },
+                {
+                  "key": "checksum",
+                  "value": "{{zpChecksum}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const zpBody = JSON.stringify({ merchantIdentifier: 'sandpaytestmerchant0000000000001', mode: '0', orderDetail: { orderId: pm.variables.get('zaakpayOrder') || 'ZP-1' } });",
+                  "pm.variables.set('zpData', zpBody);",
+                  "pm.variables.set('zpChecksum', CryptoJS.HmacSHA256(zpBody, 'sandpay_zaakpay_secret_key').toString());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BillDesk",
+      "description": "Bodies are HS256 JWS with the client id in the header (content-type application/jose).",
+      "item": [
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/jose"
+              },
+              {
+                "key": "accept",
+                "value": "application/jose"
+              },
+              {
+                "key": "bd-traceid",
+                "value": "{{ref}}"
+              },
+              {
+                "key": "bd-timestamp",
+                "value": "{{$timestamp}}"
+              }
+            ],
+            "url": "{{baseUrl}}/payments/ve1_2/orders/create",
+            "body": {
+              "mode": "raw",
+              "raw": "{{bdJws}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());",
+                  "const b64 = (s) => CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(s)).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+                  "const input = b64(JSON.stringify({ alg: 'HS256', clientid: 'sandpayuat' })) + '.' + b64(JSON.stringify({ mercid: 'SANDPAYUAT', orderid: pm.variables.get('ref'), amount: '300.00', currency: '356', ru: 'http://localhost:3000/billdesk/return', itemcode: 'DIRECT' }));",
+                  "const sig = CryptoJS.enc.Base64.stringify(CryptoJS.HmacSHA256(input, 'sandpay_billdesk_hmac_secret')).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+                  "pm.variables.set('bdJws', input + '.' + sig);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Airpay",
+      "description": "privatekey = sha256(secret@username:|:password); checksum = sha256(sha256(username~:~password)@fields + IST date). Approximate API.",
+      "item": [
+        {
+          "name": "verify.php",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/order/verify.php",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "mercid",
+                  "value": "SANDPAYTEST"
+                },
+                {
+                  "key": "merchant_txnId",
+                  "value": "{{airpayOrder}}"
+                },
+                {
+                  "key": "privatekey",
+                  "value": "{{apKey}}"
+                },
+                {
+                  "key": "checksum",
+                  "value": "{{apSum}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const u = 'sandpayuser', p = 'sandpaypass';",
+                  "pm.variables.set('apKey', CryptoJS.SHA256('sandpay_airpay_secret@' + u + ':|:' + p).toString());",
+                  "const ist = new Date(Date.now() + 19800000).toISOString().slice(0, 10);",
+                  "const order = pm.collectionVariables.get('airpayOrder') || 'AP-1';",
+                  "pm.variables.set('airpayOrder', order);",
+                  "pm.variables.set('apSum', CryptoJS.SHA256(CryptoJS.SHA256(u + '~:~' + p).toString() + '@' + 'SANDPAYTEST' + order + ist).toString());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Stripe",
+      "description": "Bearer sk_test_ key; form-encoded bodies. Also served on /v1 for stripe-node.",
+      "item": [
+        {
+          "name": "Create PaymentIntent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer sk_test_sandpay_demo_key"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{ref}}"
+              }
+            ],
+            "url": "{{baseUrl}}/stripe/v1/payment_intents",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "amount",
+                  "value": "2000"
+                },
+                {
+                  "key": "currency",
+                  "value": "usd"
+                },
+                {
+                  "key": "payment_method_types[]",
+                  "value": "card"
+                },
+                {
+                  "key": "confirm",
+                  "value": "true"
+                },
+                {
+                  "key": "return_url",
+                  "value": "http://localhost:3000/stripe/return"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('stripeIntent', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve PaymentIntent",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer sk_test_sandpay_demo_key"
+              }
+            ],
+            "url": "{{baseUrl}}/stripe/v1/payment_intents/{{stripeIntent}}"
+          }
+        },
+        {
+          "name": "Create Checkout Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer sk_test_sandpay_demo_key"
+              }
+            ],
+            "url": "{{baseUrl}}/stripe/v1/checkout/sessions",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "mode",
+                  "value": "payment"
+                },
+                {
+                  "key": "success_url",
+                  "value": "http://localhost:3000/ok?session_id={CHECKOUT_SESSION_ID}"
+                },
+                {
+                  "key": "line_items[0][price_data][currency]",
+                  "value": "usd"
+                },
+                {
+                  "key": "line_items[0][price_data][unit_amount]",
+                  "value": "1500"
+                },
+                {
+                  "key": "line_items[0][price_data][product_data][name]",
+                  "value": "Course"
+                },
+                {
+                  "key": "line_items[0][quantity]",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "PayPal",
+      "description": "OAuth (Basic client:secret), then Orders v2.",
+      "item": [
+        {
+          "name": "Get token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Basic U2FuZFBheVNhbmRib3hDbGllbnRJZDpTYW5kUGF5U2FuZGJveFNlY3JldA=="
+              }
+            ],
+            "url": "{{baseUrl}}/v1/oauth2/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('paypalToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{paypalToken}}"
+              },
+              {
+                "key": "PayPal-Request-Id",
+                "value": "{{ref}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v2/checkout/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"intent\": \"CAPTURE\",\n  \"purchase_units\": [\n    {\n      \"reference_id\": \"{{ref}}\",\n      \"amount\": {\n        \"currency_code\": \"USD\",\n        \"value\": \"25.00\"\n      }\n    }\n  ],\n  \"payment_source\": {\n    \"paypal\": {\n      \"experience_context\": {\n        \"return_url\": \"http://localhost:3000/paypal/return\",\n        \"cancel_url\": \"http://localhost:3000/paypal/cancel\"\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('ref', 'SP' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('paypalOrder', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Capture order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{paypalToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v2/checkout/orders/{{paypalOrder}}/capture",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "SandPay control API",
+      "description": "Last, because it time-travels. Set sandpayToken to the session token printed by `sandpay start`.",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/_sandpay/health"
+          }
+        },
+        {
+          "name": "Gateways and outage status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sandpayToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/_sandpay/api/gateways"
+          }
+        },
+        {
+          "name": "Take Cashfree down",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sandpayToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/_sandpay/api/gateways/cashfree/outage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"down\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Bring Cashfree back",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sandpayToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/_sandpay/api/gateways/cashfree/outage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"up\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Time travel 1 day",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sandpayToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/_sandpay/api/time/advance",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"duration\": \"1d\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Settlement report (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sandpayToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/_sandpay/api/reports/settlements?format=csv"
+          }
+        }
+      ]
+    }
+  ]
+}
