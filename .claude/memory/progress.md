@@ -8,7 +8,10 @@
 - Dev kit: shim-node per-gateway URLs + stripeOptions, Python shim, Postman collection (generated, Newman-checked), OpenAPI for the control API (test-synced).
 - examples/failover: retries, backoff, circuit breaker, tested with outage mode.
 
+- v0.1.0 released on GitHub with CLI and shim tarballs (github-release workflow); README walkthrough GIF from scripts/record-walkthrough.js.
+
 ## Next
+- Publish to npm when the maintainer approves (manual run of the Release workflow), then switch docs back to `npx sandpay`.
 - Record real sandbox traffic for the new gateways; Stripe Customers/PaymentMethods; PayPal AUTHORIZE.
 - Razorpay-side UPI mandates via the gateway-kit model for consistency.
 
@@ -30,5 +33,5 @@
 - Examples for PhonePe, Cashfree, PayU and Paytm in Express and FastAPI.
 
 ## Blockers
-- 2026-11-30 · Release workflow fails: "GitHub Actions is not permitted to create or approve pull requests" (repo setting; needs the maintainer).
+- 2026-11-30 · Changesets' Version PR needs "Allow GitHub Actions to create pull requests" (repo setting; needs the maintainer). npm publish is now manual-only.
 - 2026-11-30 · Docs deploy fails: GitHub Pages is not enabled for karthikrshet/SandPay (repo setting; needs the maintainer).
