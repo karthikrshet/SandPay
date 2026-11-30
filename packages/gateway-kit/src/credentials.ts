@@ -22,6 +22,7 @@ export const DEMO_CREDENTIALS = {
   payu: { id: 'sp_test_key', secret: 'sp_test_salt' },
   paytm: { id: 'SANDPAYTEST0000001', secret: 'SandPayPaytmKey1', extra: { website: 'WEBSTAGING' } },
   easebuzz: { id: 'SANDPAYTESTKEY', secret: 'SANDPAYTESTSALT' },
+  juspay: { id: 'SANDPAYTESTAPIKEY', secret: 'sandpay_response_key', extra: { merchantId: 'sandpay_test' } },
   instamojo: { id: 'test_sandpay_client', secret: 'test_sandpay_secret', extra: { salt: 'sandpay_instamojo_salt' } },
   ccavenue: { id: 'AVSP00SANDPAYTEST', secret: 'SANDPAYCCAVENUEWORKINGKEY0000001', extra: { merchantId: 'SANDPAYTEST1' } },
 } as const satisfies Partial<Record<CredentialGateway, GatewayCredential>>;
@@ -31,6 +32,7 @@ const TEST_RULES: Readonly<Partial<Record<CredentialGateway, { test: (c: Gateway
   phonepe: { test: (c) => /TEST|SANDBOX|UAT/i.test(c.id), hint: 'PhonePe client ids must contain TEST, SANDBOX or UAT' },
   cashfree: { test: (c) => c.id.startsWith('TEST') && !c.secret.includes('_prod_'), hint: 'Cashfree app ids must start with TEST and secrets must not be _prod_ keys' },
   payu: { test: (c) => !/^prod/i.test(c.id), hint: 'PayU keys must not start with prod' },
+  juspay: { test: (c) => /test/i.test(c.id) || /test/i.test(c.extra?.merchantId ?? ''), hint: 'Juspay API keys or merchant ids must contain test' },
   instamojo: { test: (c) => c.id.startsWith('test_'), hint: 'Instamojo test client ids start with test_' },
   easebuzz: { test: (c) => /TEST/i.test(c.id), hint: 'Easebuzz test keys must contain TEST' },
   ccavenue: { test: (c) => /TEST/i.test(c.id), hint: 'CCAvenue access codes must contain TEST' },
