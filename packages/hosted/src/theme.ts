@@ -30,6 +30,16 @@ export const GATEWAY_ACCENTS: Readonly<Record<string, string>> = {
   cashfree: '#6933D3',
   payu: '#A6C307',
   paytm: '#00BAF2',
+  ccavenue: '#C4122F',
+  easebuzz: '#1E5EBB',
+  instamojo: '#3B4BBB',
+  juspay: '#0B57D0',
+  pinelabs: '#00796B',
+  zaakpay: '#2E7D32',
+  billdesk: '#8E1B1B',
+  airpay: '#0F5E9C',
+  stripe: '#5146D8',
+  paypal: '#003087',
 };
 
 const t = TOKENS;
@@ -46,7 +56,7 @@ body{font:15px/1.5 ${t.font};color:var(--sp-ink);background:var(--sp-canvas);-we
 .sp-logo{width:34px;height:34px;border-radius:9px;background:var(--sp-blue);display:grid;place-items:center;font-weight:800;font-size:15px}
 .sp-chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;background:rgba(255,255,255,.12);border-radius:999px;padding:4px 10px;width:max-content}
 .sp-dot{width:8px;height:8px;border-radius:50%}
-.sp-dot-razorpay{background:${GATEWAY_ACCENTS.razorpay}}.sp-dot-phonepe{background:${GATEWAY_ACCENTS.phonepe}}.sp-dot-cashfree{background:${GATEWAY_ACCENTS.cashfree}}.sp-dot-payu{background:${GATEWAY_ACCENTS.payu}}.sp-dot-paytm{background:${GATEWAY_ACCENTS.paytm}}
+${Object.entries(GATEWAY_ACCENTS).map(([id, colour]) => `.sp-dot-${id}{background:${colour}}`).join('')}
 .sp-label{font-size:12px;color:rgba(255,255,255,.7);margin:0}
 .sp-amount{font-size:30px;font-weight:700;margin:2px 0 0;letter-spacing:-.01em}
 .sp-ref{font-size:12px;color:rgba(255,255,255,.7);word-break:break-all;margin:0}
