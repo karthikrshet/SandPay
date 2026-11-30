@@ -11,3 +11,4 @@ When an ADR is accepted, add a one-line summary to .claude/memory/decisions.md.
 | 0004 | Providers are plug-ins |
 | [0005](0005-multi-gateway.md) | One engine, many gateways |
 | [0006](0006-razorpay-style-ui.md) | Razorpay-style look, SandPay's own brand |
+| [0007](0007-more-gateways-and-recurring.md) | Ten more gateways, shared paths and recurring payments |
