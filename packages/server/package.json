@@ -21,6 +21,7 @@
     "@sandpay/provider-easebuzz": "workspace:*",
     "@sandpay/provider-instamojo": "workspace:*",
     "@sandpay/provider-juspay": "workspace:*",
+    "@sandpay/provider-paypal": "workspace:*",
     "@sandpay/provider-paytm": "workspace:*",
     "@sandpay/provider-payu": "workspace:*",
     "@sandpay/provider-phonepe": "workspace:*",
