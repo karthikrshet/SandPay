@@ -8,7 +8,7 @@ import { generateSignature } from '@sandpay/provider-paytm';
 import { apiHash as ezbApiHash, requestHash as ezbRequestHash } from '@sandpay/provider-easebuzz';
 import { decrypt as ccDecrypt, encrypt as ccEncrypt, fromParams as ccFromParams, toParams as ccToParams } from '@sandpay/provider-ccavenue';
 import { expectOk, request } from './http.ts';
-import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
+import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizePinelabs, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
 
 export type CompatOutcome = 'success' | 'insufficient_funds' | 'pending';
 
@@ -320,6 +320,36 @@ export function juspayDriver(base: string): Driver {
   };
 }
 
+export function pinelabsDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.pinelabs;
+  const orders = new Map<string, { id: string; page: string }>();
+  const refunds = new Map<string, string>();
+  let token: string | null = null;
+  const auth = async () => {
+    token ??= expectOk(await request(`${base}/api/auth/v1/token`, { json: { client_id: demo.id, client_secret: demo.secret, grant_type: 'client_credentials' } }), 'token').json<{ access_token: string }>().access_token;
+    return { authorization: `Bearer ${token}` };
+  };
+  return {
+    gateway: 'pinelabs',
+    async createOrder(ref, amount) {
+      const body = expectOk(await request(`${base}/api/checkout/v1/orders`, { headers: await auth(), json: { merchant_order_reference: ref, order_amount: { value: amount, currency: 'INR' } } }), 'checkout order').json<{ order_id: string; redirect_url: string }>();
+      orders.set(ref, { id: body.order_id, page: new URL(body.redirect_url).pathname });
+    },
+    pay: (ref, outcome, method) => payHosted(base, orders.get(ref)?.page ?? '', outcome, method),
+    async status(ref) {
+      const body = expectOk(await request(`${base}/api/pay/v1/orders/${orders.get(ref)?.id ?? ''}`, { headers: await auth() }), 'order').json<{ data: { status: string } }>();
+      return normalizePinelabs(body.data.status);
+    },
+    async refund(ref, refundRef, amount) {
+      const body = expectOk(await request(`${base}/api/pay/v1/refunds/${orders.get(ref)?.id ?? ''}`, { headers: await auth(), json: { merchant_order_reference: refundRef, refund_amount: { value: amount, currency: 'INR' } } }), 'refund').json<{ data: { order_id: string } }>();
+      refunds.set(refundRef, body.data.order_id);
+    },
+    async refundStatus(_ref, refundRef) {
+      return normalizeRefund(expectOk(await request(`${base}/api/pay/v1/refunds/${refunds.get(refundRef) ?? ''}`, { headers: await auth() }), 'refund status').json<{ data: { status: string } }>().data.status);
+    },
+  };
+}
+
 export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   razorpay: razorpayDriver,
   phonepe: phonepeDriver,
@@ -330,4 +360,5 @@ export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   easebuzz: easebuzzDriver,
   instamojo: instamojoDriver,
   juspay: juspayDriver,
+  pinelabs: pinelabsDriver,
 };

@@ -52,6 +52,13 @@ export function normalizeJuspay(status: string): NormalState {
   return 'pending';
 }
 
+export function normalizePinelabs(status: string): NormalState {
+  if (['PROCESSED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(status)) return 'paid';
+  if (status === 'CREATED') return 'created';
+  if (status === 'FAILED' || status === 'CANCELLED') return 'failed';
+  return 'pending';
+}
+
 export function normalizeRefund(state: string): NormalRefundState {
   const s = state.toUpperCase();
   if (['PROCESSED', 'COMPLETED', 'SUCCESS', 'TXN_SUCCESS', 'REFUNDED'].includes(s)) return 'processed';
