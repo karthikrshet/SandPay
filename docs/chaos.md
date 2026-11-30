@@ -28,3 +28,17 @@ Server-wide faults complement these:
 `--odds success=0.8,pending=0.1,failure=0.1` (or Settings → Payment simulator) makes the
 "Auto" button on pay pages and server-to-server UPI collect requests draw their outcome
 from those weights. Seeded with `--seed`, the draws are reproducible. Magic values still win.
+
+## Gateway outage mode
+
+Take a whole gateway down or make it flaky — the dashboard's Gateways page, `--outage
+cashfree=down`, or `PUT /_sandpay/api/gateways/{id}/outage` with `{"mode": "down"}`:
+
+| Mode | What your app sees |
+| --- | --- |
+| `up` | normal |
+| `degraded` | half of the API calls answer 5xx; the rest wait 2 s |
+| `down` | every API call and the pay page answer 503 |
+
+[`examples/failover`](../examples/failover) is a router that retries, fails over to the
+next gateway and opens a circuit breaker; its tests flip these modes to prove it.
