@@ -5,6 +5,7 @@ import type { GatewayId, Paise, PaymentMethod } from '@sandpay/core';
 import { DEMO_CREDENTIALS, paiseToRupeeString } from '@sandpay/gateway-kit';
 import { commandHash, requestHash } from '@sandpay/provider-payu';
 import { generateSignature } from '@sandpay/provider-paytm';
+import { apiHash as ezbApiHash, requestHash as ezbRequestHash } from '@sandpay/provider-easebuzz';
 import { decrypt as ccDecrypt, encrypt as ccEncrypt, fromParams as ccFromParams, toParams as ccToParams } from '@sandpay/provider-ccavenue';
 import { expectOk, request } from './http.ts';
 import { normalizeCashfree, normalizeCcavenue, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
@@ -214,6 +215,45 @@ export function ccavenueDriver(base: string): Driver {
   };
 }
 
+export function easebuzzDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.easebuzz;
+  const keys = new Map<string, { access: string; amount: string }>();
+  const contact = { email: 'compat@example.com', phone: '9999999999' };
+  const retrieve = async (ref: string) => {
+    const amount = keys.get(ref)?.amount ?? '';
+    return expectOk(await request(`${base}/transaction/v1/retrieve`, { form: { key: demo.id, txnid: ref, amount, ...contact, hash: ezbApiHash([demo.id, ref, amount, contact.email, contact.phone], demo.secret) } }), 'retrieve').json<{ status: boolean; msg: { status?: string; easepayid?: string } | string }>();
+  };
+  const easebuzzId = async (ref: string) => {
+    const body = await retrieve(ref);
+    return typeof body.msg === 'string' ? '' : (body.msg.easepayid ?? '');
+  };
+  return {
+    gateway: 'easebuzz',
+    async createOrder(ref, amount) {
+      const fields = { key: demo.id, txnid: ref, amount: paiseToRupeeString(amount), productinfo: 'compat', firstname: 'Compat', ...contact, surl: 'http://localhost:3000/s', furl: 'http://localhost:3000/f' };
+      const body = expectOk(await request(`${base}/payment/initiateLink`, { form: { ...fields, hash: ezbRequestHash(fields, demo.secret) } }), 'initiateLink').json<{ status: number; data: string }>();
+      if (body.status !== 1) throw new Error(`initiateLink failed: ${body.data}`);
+      keys.set(ref, { access: body.data, amount: fields.amount });
+    },
+    pay: (ref, outcome, method) => payHosted(base, `/_sandpay/pay/easebuzz/${keys.get(ref)?.access ?? ''}`, outcome, method),
+    async status(ref) {
+      const body = await retrieve(ref);
+      return normalizePayu(typeof body.msg === 'string' ? undefined : body.msg.status === 'userCancelled' ? 'failure' : body.msg.status);
+    },
+    async refund(ref, refundRef, amount) {
+      const id = await easebuzzId(ref);
+      const refundAmount = paiseToRupeeString(amount);
+      const body = expectOk(await request(`${base}/transaction/v2/refund`, { form: { key: demo.id, merchant_refund_id: refundRef, easebuzz_id: id, refund_amount: refundAmount, hash: ezbApiHash([demo.id, refundRef, id, refundAmount], demo.secret) } }), 'refund').json<{ status: boolean; reason: string | null }>();
+      if (!body.status) throw new Error(`refund failed: ${body.reason ?? ''}`);
+    },
+    async refundStatus(ref, refundRef) {
+      const id = await easebuzzId(ref);
+      const body = expectOk(await request(`${base}/refund/v1/retrieve`, { form: { key: demo.id, easebuzz_id: id, hash: ezbApiHash([demo.id, id], demo.secret) } }), 'refund status').json<{ refunds: { merchant_refund_id: string; refund_status: string }[] }>();
+      return normalizeRefund(body.refunds.find((r) => r.merchant_refund_id === refundRef)?.refund_status ?? 'pending');
+    },
+  };
+}
+
 export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   razorpay: razorpayDriver,
   phonepe: phonepeDriver,
@@ -221,4 +261,5 @@ export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   payu: payuDriver,
   paytm: paytmDriver,
   ccavenue: ccavenueDriver,
+  easebuzz: easebuzzDriver,
 };
