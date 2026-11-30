@@ -3,6 +3,7 @@ import type { Order, Payment, Provider } from '@sandpay/core';
 import { assertTestCredential, DEMO_CREDENTIALS, type GatewayCredential, type OutcomeOdds } from '@sandpay/gateway-kit';
 import type { FastifyInstance } from 'fastify';
 import { cashfreeHosted } from './hosted.ts';
+import { cashfreeRecurringHosted } from './recurring-hosted.ts';
 import { cashfreeRoutes } from './routes.ts';
 import { cashfreeWebhookFormat } from './webhook-format.ts';
 
@@ -21,9 +22,11 @@ export function cashfreeProvider(options: CashfreeProviderOptions = {}): Provide
     isTestKeyId: (id) => id.startsWith('TEST'),
     async register(app, context) {
       await app.register(cashfreeRoutes, { prefix: '/pg', engine: context.engine, credentials, publicUrl: context.publicUrl, faults: context.apiFaults, random: context.random, ...(options.odds && { odds: options.odds }) });
-      await cashfreeHosted(app, { engine: context.engine, merchantName: options.merchantName ?? 'SandPay Demo Store', ...(options.odds && { odds: options.odds }), random: context.random });
+      const hosted = { engine: context.engine, merchantName: options.merchantName ?? 'SandPay Demo Store', ...(options.odds && { odds: options.odds }), random: context.random };
+      await cashfreeHosted(app, hosted);
+      await cashfreeRecurringHosted(app, hosted);
     },
-    webhookFormat: (context) => cashfreeWebhookFormat(context.engine),
+    webhookFormat: (context) => cashfreeWebhookFormat(context.engine, context.publicUrl),
     // notify_url on the order gets every webhook for it, signed with the app's secret key.
     callbackTargets(event, context) {
       const data = event.data as { order?: Order; payment?: Payment };
