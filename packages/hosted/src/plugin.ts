@@ -44,6 +44,8 @@ export interface HostedCheckoutOptions {
   /** Odds for the "Auto" outcome; the option is hidden when omitted. */
   odds?: () => OutcomeOdds | null;
   random?: { next(): number };
+  /** Where the page lives; defaults to /_sandpay/pay/<gateway>. Mandate pages use their own. */
+  basePath?: string;
 }
 
 type PayForm = Partial<Record<string, string>>;
@@ -101,7 +103,8 @@ export const hostedAssets: FastifyPluginCallback = (app, _options, done) => {
 
 export async function registerHostedCheckout(app: FastifyInstance, options: HostedCheckoutOptions): Promise<void> {
   const { gateway, engine } = options;
-  const path = `${PAY_PREFIX}/${gateway}/:token`;
+  const base = options.basePath ?? `${PAY_PREFIX}/${gateway}`;
+  const path = `${base}/:token`;
 
   await app.register(async (scope) => {
     // Forms post urlencoded bodies; JSON stays the default elsewhere.
@@ -113,7 +116,7 @@ export async function registerHostedCheckout(app: FastifyInstance, options: Host
         order: session.order,
         reference: session.reference,
         merchantName: session.merchantName ?? 'SandPay Demo Store',
-        action: `${PAY_PREFIX}/${gateway}/${encodeURIComponent(token)}`,
+        action: `${base}/${encodeURIComponent(token)}`,
         simulator: Boolean(options.odds?.()),
         error,
       });
