@@ -2,6 +2,7 @@
 // handling; the others take credentials and the simulator odds.
 import type { GatewayId, Provider } from '@sandpay/core';
 import type { OutcomeOdds } from '@sandpay/gateway-kit';
+import { airpayProvider } from '@sandpay/provider-airpay';
 import { billdeskProvider } from '@sandpay/provider-billdesk';
 import { cashfreeProvider } from '@sandpay/provider-cashfree';
 import { ccavenueProvider } from '@sandpay/provider-ccavenue';
@@ -26,6 +27,7 @@ export const GATEWAY_BASE_PATHS: Partial<Record<GatewayId, string>> = {
   cashfree: '/pg',
   payu: '/_payment',
   paytm: '/theia/api/v1',
+  airpay: '/pay/index.php',
   billdesk: '/payments/ve1_2',
   zaakpay: '/api/paymentTransact/V8',
   pinelabs: '/api',
@@ -60,6 +62,7 @@ function providerFactories(
     cashfree: () => cashfreeProvider({ ...common, ...credentials('cashfree') }),
     payu: () => payuProvider({ ...common, ...credentials('payu') }),
     paytm: () => paytmProvider({ ...common, ...credentials('paytm') }),
+    airpay: () => airpayProvider({ ...common, ...credentials('airpay') }),
     billdesk: () => billdeskProvider({ ...common, ...credentials('billdesk') }),
     zaakpay: () => zaakpayProvider({ ...common, ...credentials('zaakpay') }),
     pinelabs: () => pinelabsProvider({ ...common, ...credentials('pinelabs') }),
