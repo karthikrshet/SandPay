@@ -30,3 +30,6 @@ Entries before 2026-11-29 were made in LocalPay, which SandPay grew out of.
 - 2026-11-29 · UI palette is Razorpay-style navy #0C2651 + blue #305EFF; supersedes #2563EB · maintainer's request; #305EFF passes AA, #3395FF does not · ADR 0006
 - 2026-11-29 · Chaos presets live on the order (meta.chaos) and run in engine.beforeTick · survive restarts and time travel · docs/chaos.md
 - 2026-11-29 · Emulator-only Razorpay key prefix is sp_test_ (was lp_test_) · rename · —
+- 2026-11-30 · Stripe shares /v1 with Razorpay via a Fastify constraint on the Authorization header (sk_/rk_ keys → Stripe); also at /stripe/v1 · stripe-node cannot add a path · ADR 0007
+- 2026-11-30 · Mandates, debits and links for non-Razorpay gateways are orders with meta.kind in gateway-kit · event log, replay and time travel unchanged · ADR 0007
+- 2026-11-30 · PayPal webhooks are HMAC-signed and verified via /v1/notifications/verify-webhook-signature · RSA certificates cannot run offline · docs/gateways/paypal.md

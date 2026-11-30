@@ -1,5 +1,18 @@
 # Progress
 
+## Done (2026-11-30)
+- Ten more gateways: CCAvenue, Easebuzz, Instamojo, Juspay (/juspay), Pine Labs Plural (/api), Zaakpay, BillDesk v1.2 JOSE, Airpay (approximate), Stripe (/stripe/v1 and /v1 by sk_test_ key), PayPal (root + /paypal). Compat: 75/75.
+- Gateway outage mode (up/degraded/down) from CLI, admin API and dashboard.
+- Recurring: gateway-kit mandates + links; PhonePe Autopay, Cashfree subscriptions + links, PayU SI + invoices, Paytm subscriptions + links.
+- Settlement reports (admin API JSON/CSV, dashboard card).
+- Dev kit: shim-node per-gateway URLs + stripeOptions, Python shim, Postman collection (generated, Newman-checked), OpenAPI for the control API (test-synced).
+- examples/failover: retries, backoff, circuit breaker, tested with outage mode.
+
+## Next
+- Record real sandbox traffic for the new gateways; Stripe Customers/PaymentMethods; PayPal AUTHORIZE.
+- Razorpay-side UPI mandates via the gateway-kit model for consistency.
+
+
 ## Done (2026-11-29)
 - Ported LocalPay (Razorpay emulator) as the SandPay foundation.
 - Core: gateways, merchant references, order meta, pending payments, all payment methods, beforeTick hooks.

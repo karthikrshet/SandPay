@@ -36,3 +36,7 @@ Razorpay and SDK quirks found in testing. One dated line each, with where it was
 - 2026-11-29 · PayU's reverse hash uses the amount string exactly as the merchant posted it ("10" ≠ "10.00"); it is kept in order.meta.amount
 - 2026-11-29 · Paytm merchant keys must be exactly 16 bytes (AES-128-CBC); demo key is SandPayPaytmKey1
 - 2026-11-29 · New dashboard pages need adding to DASHBOARD_ROUTES in server/src/admin/dashboard.ts, or direct loads 404
+- 2026-11-30 · A setNotFoundHandler in an unprefixed scope hijacks every other gateway's 404s (Instamojo returned 401 for unknown routes) · only set it under a prefix
+- 2026-11-30 · Gateway paths can collide with dashboard SPA routes (Juspay GET /orders/:id → 'Method already declared') · prefix the gateway
+- 2026-11-30 · Postman sends unresolved {{vars}} literally and its sandbox already defines `data` · set every variable a request uses in its pre-request script and avoid `data` as a name
+- 2026-11-30 · Test token helpers must refresh after time travel (PhonePe O-Bearer expires) · compare expires_at with engine.now()
