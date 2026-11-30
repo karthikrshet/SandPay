@@ -31,6 +31,20 @@ signed as `base64(HMAC-SHA256(x-webhook-timestamp + rawBody, secret key))` in
 `x-webhook-signature`. Types: `PAYMENT_SUCCESS_WEBHOOK`, `PAYMENT_FAILED_WEBHOOK`,
 `PAYMENT_USER_DROPPED_WEBHOOK`, `REFUND_STATUS_WEBHOOK`.
 
+## Subscriptions and payment links
+
+| Endpoint | Notes |
+| --- | --- |
+| `POST /pg/subscriptions` | inline `plan_details` (`ON_DEMAND` or `PERIODIC`); returns `subscription_session_id` and `sandpay_authorization_url` |
+| `GET /pg/subscriptions/{subscription_id}` | `INITIALIZED`, `ACTIVE`, `ON_HOLD`, `CANCELLED`, `EXPIRED` |
+| `POST /pg/subscriptions/pay` | charge: `payment_id`, `payment_amount`, `payment_type: CHARGE` |
+| `GET /pg/subscriptions/{id}/payments/{payment_id}` | |
+| `POST /pg/subscriptions/{id}/manage` | `action`: `CANCEL`, `PAUSE`, `ACTIVATE` |
+| `POST /pg/links`, `GET /pg/links/{link_id}`, `POST …/cancel`, `GET …/orders` | `link_url` opens the pay page |
+
+Webhooks: `SUBSCRIPTION_STATUS_CHANGED`, `SUBSCRIPTION_PAYMENT_SUCCESS`,
+`SUBSCRIPTION_PAYMENT_FAILED` and `PAYMENT_LINK_EVENT`.
+
 ## What is approximate
 
 Shapes follow Cashfree's public API reference for 2023-08-01; they are not recorded from

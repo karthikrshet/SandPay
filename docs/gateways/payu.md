@@ -33,3 +33,18 @@ Signed with `sha512(key|command|var1|SALT)`:
 
 Targets with `gateway: "payu"` receive the same urlencoded fields as the browser post
 (`payment.success`, `payment.failure`) plus refund webhooks. Verify the `hash` field.
+
+## Standing instructions and invoices
+
+Post `_payment` with `si=1` and `si_details` (`billingAmount`, `billingCycle`,
+`billingInterval`, `paymentStartDate`, `paymentEndDate`): the payment authorises a mandate
+and its `mihpayid` is the `authpayuid`. Postservice commands (same hash):
+
+| Command | var1 |
+| --- | --- |
+| `si_transaction` | JSON `authpayuid`, `amount`, `txnid` |
+| `check_mandate_status` / `mandate_revoke` | JSON `authPayuId` |
+| `create_invoice` | JSON `amount`, `txnid`, `productinfo`, `firstname`, `email`, `phone`, `validation_period` → `URL` |
+| `expire_invoice` | the invoice `txnid` |
+
+Paid invoices show up in `verify_payment` like any transaction.

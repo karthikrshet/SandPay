@@ -40,6 +40,20 @@ const expected = createHash('sha256').update(`${USER}:${PASS}`).digest('hex');
 const ok = timingSafeEqual(Buffer.from(req.headers.authorization), Buffer.from(expected));
 ```
 
+## Autopay (UPI mandates)
+
+| Endpoint | Notes |
+| --- | --- |
+| `POST /subscriptions/v2/setup` | `paymentFlow.type: SUBSCRIPTION_SETUP`, `merchantSubscriptionId`, `amountType`, `maxAmount`, `frequency`; returns `redirectUrl` |
+| `GET /subscriptions/v2/{merchantSubscriptionId}/status` | `PENDING`, `ACTIVE`, `FAILED`, `CANCELLED`, `EXPIRED` |
+| `POST /subscriptions/v2/notify` | pre-debit notice (`SUBSCRIPTION_REDEMPTION`) |
+| `POST /subscriptions/v2/redeem` | allowed 24 h after notify — time-travel in tests |
+| `GET /subscriptions/v2/order/{merchantOrderId}/status` | setup or redemption order |
+| `POST /subscriptions/v2/{merchantSubscriptionId}/cancel` | 204 |
+
+Callbacks: `subscription.setup.order.completed|failed`,
+`subscription.redemption.order.completed|failed`.
+
 ## What is approximate
 
 Response shapes are written from PhonePe's public documentation, not recorded from a

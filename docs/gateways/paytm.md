@@ -26,3 +26,15 @@ After the attempt the browser POSTs `ORDERID, TXNID, STATUS, RESPCODE, … CHECK
 ## Webhooks
 
 Targets with `gateway: "paytm"` receive the same params as an urlencoded S2S notification.
+
+## Subscriptions and payment links
+
+Signed like the other APIs:
+
+| Endpoint | Notes |
+| --- | --- |
+| `POST /subscription/create?mid=&orderId=` | `NATIVE_SUBSCRIPTION`; returns `txnToken` (open with `showPaymentPage`) and `subscriptionId` |
+| `POST /subscription/checkStatus` | `INIT`, `ACTIVE`, `REJECTED`, `CLOSED`, `EXPIRED` |
+| `POST /subscription/renew` | a debit; the result comes from `/v3/order/status` |
+| `POST /subscription/cancel` | |
+| `POST /link/create`, `/link/fetch`, `/link/fetchTransaction`, `/link/expire` | FIXED links |
