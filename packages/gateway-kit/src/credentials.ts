@@ -13,25 +13,28 @@ export interface GatewayCredential {
 }
 
 /** Shipped demo credentials. Public on purpose: they only ever work against SandPay. */
-export const DEMO_CREDENTIALS: Readonly<Record<Exclude<GatewayId, 'razorpay'>, GatewayCredential>> = {
+/** Every gateway except Razorpay (which keeps its own key handling). */
+export type CredentialGateway = Exclude<GatewayId, 'razorpay'>;
+
+export const DEMO_CREDENTIALS = {
   phonepe: { id: 'SANDPAYTEST_CLIENT', secret: 'sandpay_phonepe_secret', extra: { clientVersion: '1', merchantId: 'SANDPAYTESTMID', saltKey: 'sandpay-phonepe-salt', saltIndex: '1' } },
   cashfree: { id: 'TEST_SANDPAY_APP_ID', secret: 'cfsk_ma_test_sandpay_secret' },
   payu: { id: 'sp_test_key', secret: 'sp_test_salt' },
   paytm: { id: 'SANDPAYTEST0000001', secret: 'SandPayPaytmKey1', extra: { website: 'WEBSTAGING' } },
-};
+} as const satisfies Partial<Record<CredentialGateway, GatewayCredential>>;
 
 /** Rules that mark a credential as test-only, per gateway, with a message when it fails. */
-const TEST_RULES: Readonly<Record<Exclude<GatewayId, 'razorpay'>, { test: (c: GatewayCredential) => boolean; hint: string }>> = {
+const TEST_RULES: Readonly<Partial<Record<CredentialGateway, { test: (c: GatewayCredential) => boolean; hint: string }>>> = {
   phonepe: { test: (c) => /TEST|SANDBOX|UAT/i.test(c.id), hint: 'PhonePe client ids must contain TEST, SANDBOX or UAT' },
   cashfree: { test: (c) => c.id.startsWith('TEST') && !c.secret.includes('_prod_'), hint: 'Cashfree app ids must start with TEST and secrets must not be _prod_ keys' },
   payu: { test: (c) => !/^prod/i.test(c.id), hint: 'PayU keys must not start with prod' },
   paytm: { test: (c) => /TEST|STAG/i.test(c.id) && Buffer.byteLength(c.secret) === 16, hint: 'Paytm MIDs must contain TEST or STAG, and merchant keys are 16 bytes (AES-128)' },
 };
 
-export function assertTestCredential(gateway: Exclude<GatewayId, 'razorpay'>, credential: GatewayCredential): void {
+export function assertTestCredential(gateway: CredentialGateway, credential: GatewayCredential): void {
   const rule = TEST_RULES[gateway];
   if (!credential.id || !credential.secret) throw new Error(`${gateway}: credential id and secret are required`);
-  if (!rule.test(credential)) throw new Error(`${gateway}: ${credential.id.slice(0, 6)}… does not look like a test credential (${rule.hint})`);
+  if (rule && !rule.test(credential)) throw new Error(`${gateway}: ${credential.id.slice(0, 6)}… does not look like a test credential (${rule.hint})`);
 }
 
 /** "SANDPA…" — enough to tell keys apart in logs, never the whole id. */
