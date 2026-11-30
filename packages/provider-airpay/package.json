@@ -1,0 +1,17 @@
+{
+  "name": "@sandpay/provider-airpay",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SandPay's Airpay emulator: sha256 privatekey and checksum, hosted payments, verify, refunds and IPN (approximate).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fastify/formbody": "^8.0.2",
+    "@sandpay/core": "workspace:*",
+    "@sandpay/gateway-kit": "workspace:*",
+    "@sandpay/hosted": "workspace:*",
+    "fastify": "^5.12.7"
+  }
+}

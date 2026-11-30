@@ -132,6 +132,9 @@ importers:
       '@sandpay/gateway-kit':
         specifier: workspace:*
         version: link:../gateway-kit
+      '@sandpay/provider-airpay':
+        specifier: workspace:*
+        version: link:../provider-airpay
       '@sandpay/provider-billdesk':
         specifier: workspace:*
         version: link:../provider-billdesk
@@ -221,6 +224,24 @@ importers:
       '@sandpay/upi':
         specifier: workspace:*
         version: link:../upi
+      fastify:
+        specifier: ^5.12.7
+        version: 5.12.7
+
+  packages/provider-airpay:
+    dependencies:
+      '@fastify/formbody':
+        specifier: ^8.0.2
+        version: 8.0.2
+      '@sandpay/core':
+        specifier: workspace:*
+        version: link:../core
+      '@sandpay/gateway-kit':
+        specifier: workspace:*
+        version: link:../gateway-kit
+      '@sandpay/hosted':
+        specifier: workspace:*
+        version: link:../hosted
       fastify:
         specifier: ^5.12.7
         version: 5.12.7
@@ -484,6 +505,9 @@ importers:
       '@sandpay/hosted':
         specifier: workspace:*
         version: link:../hosted
+      '@sandpay/provider-airpay':
+        specifier: workspace:*
+        version: link:../provider-airpay
       '@sandpay/provider-billdesk':
         specifier: workspace:*
         version: link:../provider-billdesk
