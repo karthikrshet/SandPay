@@ -14,6 +14,7 @@
     "@sandpay/dashboard": "workspace:*",
     "@sandpay/gateway-kit": "workspace:*",
     "@sandpay/hosted": "workspace:*",
+    "@sandpay/provider-billdesk": "workspace:*",
     "@sandpay/provider-cashfree": "workspace:*",
     "@sandpay/provider-ccavenue": "workspace:*",
     "@sandpay/provider-easebuzz": "workspace:*",

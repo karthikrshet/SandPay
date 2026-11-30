@@ -2,6 +2,7 @@
 // handling; the others take credentials and the simulator odds.
 import type { GatewayId, Provider } from '@sandpay/core';
 import type { OutcomeOdds } from '@sandpay/gateway-kit';
+import { billdeskProvider } from '@sandpay/provider-billdesk';
 import { cashfreeProvider } from '@sandpay/provider-cashfree';
 import { ccavenueProvider } from '@sandpay/provider-ccavenue';
 import { easebuzzProvider } from '@sandpay/provider-easebuzz';
@@ -25,6 +26,7 @@ export const GATEWAY_BASE_PATHS: Partial<Record<GatewayId, string>> = {
   cashfree: '/pg',
   payu: '/_payment',
   paytm: '/theia/api/v1',
+  billdesk: '/payments/ve1_2',
   zaakpay: '/api/paymentTransact/V8',
   pinelabs: '/api',
   juspay: '/juspay',
@@ -58,6 +60,7 @@ function providerFactories(
     cashfree: () => cashfreeProvider({ ...common, ...credentials('cashfree') }),
     payu: () => payuProvider({ ...common, ...credentials('payu') }),
     paytm: () => paytmProvider({ ...common, ...credentials('paytm') }),
+    billdesk: () => billdeskProvider({ ...common, ...credentials('billdesk') }),
     zaakpay: () => zaakpayProvider({ ...common, ...credentials('zaakpay') }),
     pinelabs: () => pinelabsProvider({ ...common, ...credentials('pinelabs') }),
     juspay: () => juspayProvider({ ...common, ...credentials('juspay') }),
