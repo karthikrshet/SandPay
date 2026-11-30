@@ -24,7 +24,7 @@ describe('admin gateways API', () => {
     const { engine, call } = await setup();
     engine.createOrder({ amount: 100, gateway: 'phonepe' });
     const { body } = await call('GET', '/gateways');
-    expect(body.items).toContainEqual({ id: 'phonepe', basePath: '/apis/pg-sandbox', label: 'PhonePe', orders: 1, payments: 0 });
+    expect(body.items).toContainEqual({ id: 'phonepe', basePath: '/apis/pg-sandbox', label: 'PhonePe', status: 'up', orders: 1, payments: 0 });
     expect((body.items as unknown[]).length).toBe(5);
   });
 

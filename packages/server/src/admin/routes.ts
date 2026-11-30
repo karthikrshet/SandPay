@@ -1,7 +1,7 @@
 // The dashboard API under /_sandpay/api. Read views reuse the provider's wire JSON so
 // the dashboard shows exactly what an SDK would see.
 import { GATEWAY_LABELS, gatewayOf, isGatewayId, parseDuration, type AnyEvent, type ApiFaults, type Engine, type GatewayId, type Order, type Payment } from '@sandpay/core';
-import { CHAOS_META_KEY, CHAOS_PRESETS, chaosOf, findOutcome, isChaosPresetId, validateOdds, type OutcomeOdds } from '@sandpay/gateway-kit';
+import { CHAOS_META_KEY, CHAOS_PRESETS, chaosOf, findOutcome, isChaosPresetId, isOutageMode, validateOdds, type OutageMode, type OutcomeOdds } from '@sandpay/gateway-kit';
 import { toApiError, toWireCustomer, toWireDispute, toWireOrder, toWirePayment, toWirePaymentLink, toWirePlan, toWireRefund, toWireSettlement, toWireSubscription, WEBHOOK_EVENTS } from '@sandpay/provider-razorpay';
 import { BlockedTargetError, validateTargetUrl, type Dispatcher, type FaultConfig, type WebhookTarget } from '@sandpay/webhooks';
 import type { FastifyPluginCallback, FastifyReply } from 'fastify';
@@ -24,6 +24,8 @@ export interface AdminApiOptions {
   gateways?: readonly { id: GatewayId; basePath: string }[];
   /** Webhook event names per gateway, for the target editor. */
   gatewayEvents?: Readonly<Record<string, readonly string[]>>;
+  /** Live outage mode per gateway. */
+  outages?: { get(id: GatewayId): OutageMode; set(id: GatewayId, mode: OutageMode): void };
   /** Live simulator odds. */
   odds?: { get(): OutcomeOdds | null; set(odds: OutcomeOdds | null): void };
 }
@@ -216,11 +218,23 @@ export const adminApi: FastifyPluginCallback<AdminApiOptions> = (app, options, d
       items: (options.gateways ?? [{ id: 'razorpay' as const, basePath: '/v1' }]).map((g) => ({
         ...g,
         label: GATEWAY_LABELS[g.id],
+        status: options.outages?.get(g.id) ?? 'up',
         orders: engine.listOrders().filter((o) => gatewayOf(o) === g.id).length,
         payments: engine.listPayments().filter((p) => gatewayOf(p) === g.id).length,
       })),
     }),
   );
+
+  // Outage mode: take one gateway down or degrade it.
+  app.put<{ Params: { id: string } }>('/gateways/:id/outage', (request, reply) => {
+    const { mode } = parse(z.strictObject({ mode: z.string() }), request.body);
+    const id = request.params.id;
+    if (!isGatewayId(id) || !(options.gateways ?? []).some((g) => g.id === id)) throw new AdminError(404, `gateway ${id} is not enabled`);
+    if (!isOutageMode(mode)) throw new AdminError(400, 'mode must be up, degraded or down');
+    if (!options.outages) throw new AdminError(404, 'outage mode is not available');
+    options.outages.set(id, mode);
+    return reply.send({ id, status: mode });
+  });
 
   app.get('/chaos/presets', (_request, reply) => reply.send({ items: CHAOS_PRESETS }));
 
