@@ -13,7 +13,7 @@ A payment router that tries **Cashfree**, falls back to **PhonePe**, then **Razo
 Gateways page and `PUT /_sandpay/api/gateways/cashfree/outage`).
 
 ```sh
-npx sandpay start --gateways all          # in one terminal
+sandpay start                             # in one terminal (see the main README to install)
 SANDPAY_URL=http://127.0.0.1:4010 node server.js
 curl -s localhost:3005/pay -d '{"reference":"ORD-1","amount":49900}'
 ```

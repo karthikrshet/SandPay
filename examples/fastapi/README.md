@@ -5,7 +5,7 @@ pointing it at SandPay is one argument.
 
 ```bash
 pip install -r requirements.txt
-npx sandpay --webhook http://127.0.0.1:8000/webhooks      # terminal 1
+pnpm -w sandpay --webhook http://127.0.0.1:8000/webhooks      # terminal 1
 SANDPAY_URL=http://127.0.0.1:4010 uvicorn app:app --port 8000   # terminal 2
 ```
 
@@ -13,6 +13,6 @@ Tests (they need a SandPay on 127.0.0.1:4010 that sends webhooks to port 8011):
 
 ```bash
 pip install -r requirements-dev.txt
-npx sandpay --webhook http://127.0.0.1:8011/webhooks &
+pnpm -w sandpay --webhook http://127.0.0.1:8011/webhooks &
 pytest
 ```

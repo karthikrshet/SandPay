@@ -13,7 +13,7 @@ them to one model: `{ gateway, reference, state }`.
 | Paytm | `CHECKSUMHASH` via the official `paytmchecksum` library |
 
 ```bash
-npx sandpay \
+pnpm -w sandpay \
   --webhook http://127.0.0.1:3000/webhooks/phonepe --webhook-gateway phonepe --webhook-secret merchant:callback-pass
 node webhooks.js
 ```

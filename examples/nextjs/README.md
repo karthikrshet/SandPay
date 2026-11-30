@@ -6,7 +6,7 @@ with npm (it is not part of the pnpm workspace).
 
 ```bash
 npm install
-npx sandpay --webhook http://127.0.0.1:3000/api/webhooks                     # terminal 1
+pnpm -w sandpay --webhook http://127.0.0.1:3000/api/webhooks                     # terminal 1
 SANDPAY_URL=http://127.0.0.1:4010 NEXT_PUBLIC_SANDPAY_URL=http://127.0.0.1:4010 npm run dev   # terminal 2
 ```
 

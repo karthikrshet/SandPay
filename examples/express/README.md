@@ -3,7 +3,7 @@
 A one-file shop (`server.js`) that takes test payments through SandPay.
 
 ```bash
-npx sandpay --webhook http://127.0.0.1:3000/webhooks   # terminal 1
+pnpm -w sandpay --webhook http://127.0.0.1:3000/webhooks   # terminal 1
 SANDPAY_URL=http://127.0.0.1:4010 pnpm start            # terminal 2
 ```
 
