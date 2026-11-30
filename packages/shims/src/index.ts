@@ -6,6 +6,7 @@ import type Razorpay from 'razorpay';
 export const DEFAULT_URL = 'http://127.0.0.1:4010';
 export const DEMO_KEY_ID = 'rzp_test_SandPayDemo001';
 export const DEMO_KEY_SECRET = 'sandpay_demo_secret';
+export * from './gateways.ts';
 
 interface AxiosLike {
   defaults: { baseURL?: string };
