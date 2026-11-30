@@ -144,6 +144,9 @@ importers:
       '@sandpay/provider-payu':
         specifier: workspace:*
         version: link:../provider-payu
+      '@sandpay/provider-zaakpay':
+        specifier: workspace:*
+        version: link:../provider-zaakpay
     devDependencies:
       '@sandpay/server':
         specifier: workspace:*
@@ -403,6 +406,24 @@ importers:
         specifier: 2.9.8
         version: 2.9.8
 
+  packages/provider-zaakpay:
+    dependencies:
+      '@fastify/formbody':
+        specifier: ^8.0.2
+        version: 8.0.2
+      '@sandpay/core':
+        specifier: workspace:*
+        version: link:../core
+      '@sandpay/gateway-kit':
+        specifier: workspace:*
+        version: link:../gateway-kit
+      '@sandpay/hosted':
+        specifier: workspace:*
+        version: link:../hosted
+      fastify:
+        specifier: ^5.12.7
+        version: 5.12.7
+
   packages/scenarios:
     dependencies:
       '@sandpay/core':
@@ -472,6 +493,9 @@ importers:
       '@sandpay/provider-razorpay':
         specifier: workspace:*
         version: link:../provider-razorpay
+      '@sandpay/provider-zaakpay':
+        specifier: workspace:*
+        version: link:../provider-zaakpay
       '@sandpay/scenarios':
         specifier: workspace:*
         version: link:../scenarios
