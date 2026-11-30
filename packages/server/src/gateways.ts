@@ -1,6 +1,6 @@
 // Builds the enabled gateway providers from the config. Razorpay keeps its own key
 // handling; the others take credentials and the simulator odds.
-import type { GatewayId, Provider } from '@sandpay/core';
+import { GATEWAYS, type GatewayId, type Provider } from '@sandpay/core';
 import type { OutcomeOdds } from '@sandpay/gateway-kit';
 import { airpayProvider } from '@sandpay/provider-airpay';
 import { billdeskProvider } from '@sandpay/provider-billdesk';
@@ -53,7 +53,11 @@ export function buildProviders(config: SandPayConfig, odds: () => OutcomeOdds | 
 }
 
 /** Gateways this build can emulate. */
-export const AVAILABLE_GATEWAYS = (): GatewayId[] => Object.keys(providerFactories({ merchantName: '', odds: () => null }, () => ({}), razorpayProvider)) as GatewayId[];
+/** Emulated gateways in GATEWAYS order (Indian first, then global). */
+export const AVAILABLE_GATEWAYS = (): GatewayId[] => {
+  const available = new Set(Object.keys(providerFactories({ merchantName: '', odds: () => null }, () => ({}), razorpayProvider)));
+  return GATEWAYS.filter((g) => available.has(g));
+};
 
 function providerFactories(
   common: { merchantName: string; odds: () => OutcomeOdds | null },
