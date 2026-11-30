@@ -24,6 +24,7 @@
     "@sandpay/provider-phonepe": "workspace:*",
     "@sandpay/provider-pinelabs": "workspace:*",
     "@sandpay/provider-razorpay": "workspace:*",
+    "@sandpay/provider-zaakpay": "workspace:*",
     "@sandpay/scenarios": "workspace:*",
     "@sandpay/webhooks": "workspace:*",
     "fastify": "^5.12.7",
