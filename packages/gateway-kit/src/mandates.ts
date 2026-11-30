@@ -96,8 +96,10 @@ export function debitOutcome(amount: number, odds: OutcomeOdds | null | undefine
   return odds ? rollOutcome(odds, random) : (findOutcome('success') as TestOutcome);
 }
 
-/** A merchant-initiated debit against an active mandate. */
-export function executeDebit(engine: Engine, mandate: Order, input: { reference: string; amount: number; odds?: OutcomeOdds | null; random: { next(): number }; meta?: Record<string, string> }): DebitResult {
+export type DebitOrderResult = { ok: true; debit: Order } | { ok: false; code: 'not_active' | 'amount' | 'duplicate'; message: string };
+
+/** Validates and records a debit without charging it (PhonePe notify, pre-debit notices). */
+export function createDebit(engine: Engine, mandate: Order, input: { reference: string; amount: number; meta?: Record<string, string> }): DebitOrderResult {
   const gateway = mandate.gateway ?? 'razorpay';
   const state = mandateState(engine, mandate);
   if (state !== 'active') return { ok: false, code: 'not_active', message: `The mandate is ${state}, not active` };
@@ -105,9 +107,21 @@ export function executeDebit(engine: Engine, mandate: Order, input: { reference:
   if (!Number.isSafeInteger(input.amount) || input.amount <= 0) return { ok: false, code: 'amount', message: 'Debit amount must be a positive amount' };
   if (mandate.meta?.amountType === 'FIXED' ? input.amount !== max : input.amount > max) return { ok: false, code: 'amount', message: mandate.meta?.amountType === 'FIXED' ? 'A FIXED mandate debits exactly its amount' : 'Debit amount exceeds the mandate maximum' };
   if (engine.findOrderByReference(gateway, input.reference)) return { ok: false, code: 'duplicate', message: 'Duplicate debit reference' };
-  const auth = mandateAuthorization(engine, mandate);
   const debit = engine.createOrder({ amount: input.amount, receipt: input.reference, gateway, autoCapture: true, meta: { ...input.meta, kind: 'mandate_debit', mandate: mandate.id } });
-  const outcome: PaymentOutcome = debitOutcome(input.amount, input.odds, input.random).outcome;
-  const payment = engine.attemptPayment({ orderId: debit.id, method: auth?.method ?? 'upi', outcome, ...(auth?.vpa && { vpa: auth.vpa }), ...(auth?.method === 'upi' && { upiFlow: 'collect' as const }) });
-  return { ok: true, debit, payment };
+  return { ok: true, debit };
+}
+
+/** Charges a recorded debit with the mandate's instrument. */
+export function attemptDebit(engine: Engine, debit: Order, options: { odds?: OutcomeOdds | null; random: { next(): number } }): Payment {
+  const mandate = engine.getOrder(debit.meta?.mandate ?? '');
+  const auth = mandateAuthorization(engine, mandate);
+  const outcome: PaymentOutcome = debitOutcome(debit.amount, options.odds, options.random).outcome;
+  return engine.attemptPayment({ orderId: debit.id, method: auth?.method ?? 'upi', outcome, ...(auth?.vpa && { vpa: auth.vpa }), ...(auth?.method === 'upi' && { upiFlow: 'collect' as const }) });
+}
+
+/** A merchant-initiated debit against an active mandate, charged at once. */
+export function executeDebit(engine: Engine, mandate: Order, input: { reference: string; amount: number; odds?: OutcomeOdds | null; random: { next(): number }; meta?: Record<string, string> }): DebitResult {
+  const created = createDebit(engine, mandate, input);
+  if (!created.ok) return created;
+  return { ok: true, debit: created.debit, payment: attemptDebit(engine, created.debit, input) };
 }
