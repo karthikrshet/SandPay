@@ -1,7 +1,7 @@
 # Compatibility matrix
 
-Status of every endpoint SandPay emulates. Razorpay comes first (the most complete);
-PhonePe, Cashfree, PayU and Paytm follow at the end, with their guides in
+Status of every endpoint SandPay emulates. Razorpay comes first (the most complete); the
+other 14 gateways follow at the end, with their guides in
 [gateways/](gateways/README.md). Run `sandpay compat` to check that all gateways agree on
 the same payment stories.
 
@@ -127,7 +127,24 @@ each gateway's public documentation, not yet against recorded sandbox traffic.
 | Paytm | POST /v3/order/status | partial |
 | Paytm | POST /refund/apply, /v2/refund/status | partial |
 | Paytm | Callback and S2S notification with CHECKSUMHASH | partial |
-| Paytm | Subscriptions, native (non-redirect) card APIs | missing |
-| PhonePe | AutoPay (UPI mandates) | missing |
-| Cashfree | Payment links, settlements, splits | missing |
-| PayU | Payment links, mandates (si_details) | missing |
+| Paytm | Subscriptions: create, checkStatus, renew, cancel | partial |
+| Paytm | Payment links: create, fetch, fetchTransaction, expire (FIXED) | partial |
+| Paytm | Native (non-redirect) card APIs | missing |
+| PhonePe | Autopay: setup, status, notify, redeem, order status, cancel | partial |
+| Cashfree | Subscriptions (inline plans), charges, manage; webhooks | partial |
+| Cashfree | Payment links: create, get, cancel, orders | partial |
+| Cashfree | Settlements and splits APIs | missing (SandPay's own settlement report covers reconciliation) |
+| PayU | Standing instructions (si_details), si_transaction, check_mandate_status, mandate_revoke | partial |
+| PayU | Invoices: create_invoice, expire_invoice | partial |
+| CCAvenue | initiateTransaction (encRequest), orderStatusTracker, refundOrder, getRefundDetails | partial |
+| Easebuzz | initiateLink, pay page, transaction/v1/retrieve, transaction/v2/refund, refund/v1/retrieve | partial |
+| Instamojo | oauth2/token, payment_requests, payments, refund, refunds; MAC webhooks | partial |
+| Juspay | /juspay/session, orders, order status, refunds; signed returns | partial |
+| Pine Labs Plural | auth token, checkout orders, order status, cancel, refunds; Standard Webhooks | partial |
+| Zaakpay | paymentTransact V8, checkTxn, updateTxn; push notifications | partial |
+| BillDesk | v1.2 JOSE orders/create, transactions/get, refunds/create, refunds/get; JWS webhooks | partial |
+| Airpay | pay/index.php, verify.php, refund.php; IPN | partial (modelled on the PHP kit) |
+| Stripe | PaymentIntents (create, retrieve, confirm, cancel), Checkout Sessions, Refunds; Idempotency-Key; signed Events | partial |
+| Stripe | Customers, PaymentMethods, Prices/Products, Connect | missing |
+| PayPal | OAuth, Orders v2 create/get/capture, captures, refunds, verify-webhook-signature | partial |
+| PayPal | intent AUTHORIZE, RSA webhook certificates | missing (HMAC instead; see gateways/paypal.md) |
