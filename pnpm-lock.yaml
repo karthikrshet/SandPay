@@ -132,6 +132,9 @@ importers:
       '@sandpay/gateway-kit':
         specifier: workspace:*
         version: link:../gateway-kit
+      '@sandpay/provider-ccavenue':
+        specifier: workspace:*
+        version: link:../provider-ccavenue
       '@sandpay/provider-paytm':
         specifier: workspace:*
         version: link:../provider-paytm
@@ -367,6 +370,9 @@ importers:
       '@sandpay/provider-cashfree':
         specifier: workspace:*
         version: link:../provider-cashfree
+      '@sandpay/provider-ccavenue':
+        specifier: workspace:*
+        version: link:../provider-ccavenue
       '@sandpay/provider-paytm':
         specifier: workspace:*
         version: link:../provider-paytm

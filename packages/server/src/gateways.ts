@@ -3,8 +3,9 @@
 import type { GatewayId, Provider } from '@sandpay/core';
 import type { OutcomeOdds } from '@sandpay/gateway-kit';
 import { cashfreeProvider } from '@sandpay/provider-cashfree';
-import { payuProvider } from '@sandpay/provider-payu';
+import { ccavenueProvider } from '@sandpay/provider-ccavenue';
 import { paytmProvider } from '@sandpay/provider-paytm';
+import { payuProvider } from '@sandpay/provider-payu';
 import { phonepeProvider } from '@sandpay/provider-phonepe';
 import { razorpayProvider } from '@sandpay/provider-razorpay';
 import type { FastifyInstance } from 'fastify';
@@ -19,6 +20,7 @@ export const GATEWAY_BASE_PATHS: Partial<Record<GatewayId, string>> = {
   cashfree: '/pg',
   payu: '/_payment',
   paytm: '/theia/api/v1',
+  ccavenue: '/transaction/transaction.do',
 };
 
 export function buildProviders(config: SandPayConfig, odds: () => OutcomeOdds | null, razorpay: Provider<FastifyInstance> = razorpayProvider): GatewayProviders {
@@ -46,5 +48,6 @@ function providerFactories(
     cashfree: () => cashfreeProvider({ ...common, ...credentials('cashfree') }),
     payu: () => payuProvider({ ...common, ...credentials('payu') }),
     paytm: () => paytmProvider({ ...common, ...credentials('paytm') }),
+    ccavenue: () => ccavenueProvider({ ...common, ...credentials('ccavenue') }),
   };
 }
