@@ -81,9 +81,10 @@ describe('gateway options', () => {
 
   it('accepts all, env vars and the reset fault, and rejects unknown gateways', async () => {
     const { parseGateways, parseStartOptions, UsageError } = await import('./options.ts');
-    expect(parseGateways('all')).toHaveLength(5);
+    const { AVAILABLE_GATEWAYS } = await import('@sandpay/server');
+    expect(parseGateways('all')).toEqual(AVAILABLE_GATEWAYS());
     expect(parseGateways('PayU, payu')).toEqual(['payu']);
-    expect(() => parseGateways('stripe')).toThrow(UsageError);
+    expect(() => parseGateways('square')).toThrow(UsageError);
     expect(parseStartOptions([], { SANDPAY_GATEWAYS: 'paytm', SANDPAY_ODDS: 'pending=1' }).config).toMatchObject({ gateways: ['paytm'], odds: { pending: 1 } });
     expect(parseStartOptions(['--fault', 'reset=0.2']).config.apiFaults).toEqual({ resetRate: 0.2 });
     expect(() => parseStartOptions(['--odds', 'win=1'])).toThrow(/--odds/);

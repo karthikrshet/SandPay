@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { GATEWAYS, isGatewayId, type GatewayId } from '@sandpay/core';
 import { parseOdds } from '@sandpay/gateway-kit';
-import { DEFAULT_WEBHOOK_SECRET, type SandPayConfig } from '@sandpay/server';
+import { AVAILABLE_GATEWAYS, DEFAULT_WEBHOOK_SECRET, type SandPayConfig } from '@sandpay/server';
 
 export class UsageError extends Error {
   constructor(message: string) {
@@ -54,7 +54,7 @@ const FAULT_NAMES: Record<string, ['faults', keyof NonNullable<SandPayConfig['fa
 
 /** "phonepe,cashfree" or "all" → gateway ids. */
 export function parseGateways(value: string): GatewayId[] {
-  if (value.trim() === 'all') return [...GATEWAYS];
+  if (value.trim() === 'all') return AVAILABLE_GATEWAYS();
   const ids = value.split(',').map((g) => g.trim().toLowerCase()).filter(Boolean);
   for (const id of ids) if (!isGatewayId(id)) throw new UsageError(`--gateways takes ${GATEWAYS.join(', ')} or all, got "${id}"`);
   if (ids.length === 0) throw new UsageError('--gateways needs at least one gateway');
