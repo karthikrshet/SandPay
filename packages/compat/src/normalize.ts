@@ -72,6 +72,12 @@ export function normalizeBilldesk(authStatus: string | undefined): NormalState {
   return authStatus === undefined ? 'created' : 'pending';
 }
 
+export function normalizeAirpay(status: string | undefined, apTransactionId: string | undefined): NormalState {
+  if (status === '200') return 'paid';
+  if (status === '400' || status === '401') return 'failed';
+  return apTransactionId ? 'pending' : 'created';
+}
+
 export function normalizeRefund(state: string): NormalRefundState {
   const s = state.toUpperCase();
   if (['PROCESSED', 'COMPLETED', 'SUCCESS', 'TXN_SUCCESS', 'REFUNDED'].includes(s)) return 'processed';

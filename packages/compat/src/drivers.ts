@@ -7,10 +7,11 @@ import { commandHash, requestHash } from '@sandpay/provider-payu';
 import { generateSignature } from '@sandpay/provider-paytm';
 import { apiHash as ezbApiHash, requestHash as ezbRequestHash } from '@sandpay/provider-easebuzz';
 import { decrypt as ccDecrypt, encrypt as ccEncrypt, fromParams as ccFromParams, toParams as ccToParams } from '@sandpay/provider-ccavenue';
+import { checksum as apChecksum, privateKey as apPrivateKey, toAirpay } from '@sandpay/provider-airpay';
 import { decodeJws as bdDecode, signJws as bdSign } from '@sandpay/provider-billdesk';
 import { dataChecksum as zpDataChecksum, fieldsChecksum as zpFieldsChecksum } from '@sandpay/provider-zaakpay';
 import { expectOk, request } from './http.ts';
-import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizeBilldesk, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
+import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizeAirpay, normalizeBilldesk, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
 
 export type CompatOutcome = 'success' | 'insufficient_funds' | 'pending';
 
@@ -414,6 +415,39 @@ export function billdeskDriver(base: string): Driver {
   };
 }
 
+export function airpayDriver(base: string): Driver {
+  const demo = toAirpay(DEMO_CREDENTIALS.airpay);
+  const contact = { buyerEmail: 'compat@example.com', buyerPhone: '9999999999', buyerFirstName: 'Compat', buyerLastName: 'Suite' };
+  // Airpay checksums include the date; take the server's from its Date header.
+  const serverSeconds = async () => Math.floor(new Date((await request(`${base}/_sandpay/health`)).headers.get('date') ?? 0).getTime() / 1000);
+  const signed = async (path: string, fields: Record<string, string>, parts: string[], what: string) => expectOk(await request(`${base}${path}`, { form: { ...fields, privatekey: apPrivateKey(demo), checksum: apChecksum(demo, parts, await serverSeconds()) } }), what);
+  const field = (xml: string, name: string) => new RegExp(`<${name}>([^<]*)</${name}>`).exec(xml)?.[1];
+  const verify = async (ref: string) => (await signed('/order/verify.php', { mercid: demo.mercid, merchant_txnId: ref }, [demo.mercid, ref], 'verify')).text;
+  return {
+    gateway: 'airpay',
+    async createOrder(ref, amount) {
+      const fields = { mercid: demo.mercid, orderid: ref, amount: paiseToRupeeString(amount), currency: '356', isocurrency: 'INR', ...contact, returnUrl: 'http://localhost:3000/airpay/return' };
+      await signed('/pay/index.php', fields, [contact.buyerEmail, contact.buyerFirstName, contact.buyerLastName, fields.amount, ref], 'pay/index.php');
+    },
+    pay: (ref, outcome, method) => payHosted(base, `/_sandpay/pay/airpay/${ref}`, outcome, method),
+    async status(ref) {
+      const xml = await verify(ref);
+      return normalizeAirpay(field(xml, 'TRANSACTIONSTATUS'), field(xml, 'APTRANSACTIONID'));
+    },
+    async refund(ref, refundRef, amount) {
+      const apId = field(await verify(ref), 'APTRANSACTIONID') ?? '';
+      const rupees = paiseToRupeeString(amount);
+      await signed('/order/refund.php', { mercid: demo.mercid, ap_transactionid: apId, amount: rupees, merchant_refund_id: refundRef }, [demo.mercid, apId, rupees], 'refund.php');
+    },
+    async refundStatus(ref, refundRef) {
+      const xml = await verify(ref);
+      const block = [...xml.matchAll(/<REFUND>(.*?)<\/REFUND>/g)].map((m) => m[1] ?? '').find((r) => field(r, 'MERCHANTREFUNDID') === refundRef) ?? '';
+      const status = field(block, 'STATUS');
+      return normalizeRefund(status === 'Refunded' ? 'PROCESSED' : status === 'Failed' ? 'FAILED' : 'PENDING');
+    },
+  };
+}
+
 export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   razorpay: razorpayDriver,
   phonepe: phonepeDriver,
@@ -427,4 +461,5 @@ export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   pinelabs: pinelabsDriver,
   zaakpay: zaakpayDriver,
   billdesk: billdeskDriver,
+  airpay: airpayDriver,
 };
