@@ -127,7 +127,9 @@ export async function runCompatSuite(options: SuiteOptions): Promise<ScenarioRes
   const scenarios = SCENARIOS.filter((s) => !options.scenarios || options.scenarios.includes(s.id));
   const results: ScenarioResult[] = [];
   for (const gateway of options.gateways) {
-    const driver = DRIVERS[gateway](options.baseUrl);
+    const make = DRIVERS[gateway];
+    if (!make) throw new Error(`no compat driver for ${gateway}`);
+    const driver = make(options.baseUrl);
     for (const [index, scenario] of scenarios.entries()) {
       const ref = `cmp-${runId}-${gateway.slice(0, 2)}-${index}`;
       const started = performance.now();

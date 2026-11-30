@@ -178,7 +178,7 @@ export function paytmDriver(base: string): Driver {
   };
 }
 
-export const DRIVERS: Record<GatewayId, (base: string) => Driver> = {
+export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   razorpay: razorpayDriver,
   phonepe: phonepeDriver,
   cashfree: cashfreeDriver,
