@@ -34,7 +34,7 @@ const HOW: Record<string, string> = {
   ccavenue: 'Post encRequest here instead of test.ccavenue.com; the APIs answer at /apis/servlet/DoWebTrans.',
   easebuzz: 'Use this host instead of testpay.easebuzz.in (and testdashboard.easebuzz.in for APIs).',
   instamojo: 'Use this instead of https://test.instamojo.com.',
-  juspay: 'Use this instead of https://sandbox.juspay.in.',
+  juspay: 'Use this as the base URL instead of https://sandbox.juspay.in.',
   pinelabs: 'Use this instead of the Plural UAT host (pluraluat.v2.pinepg.in).',
   zaakpay: 'Use this instead of https://zaakstaging.zaakpay.com.',
   billdesk: 'Use this instead of https://uat1.billdesk.com/u2 (JOSE, HS256).',
