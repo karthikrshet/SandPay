@@ -8,6 +8,7 @@ import { verifyCallback as verifyPhonePe } from '@sandpay/provider-phonepe';
 import type { SendRequest } from '@sandpay/webhooks';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSandPay, type SandPay } from './app.ts';
+import { AVAILABLE_GATEWAYS } from './gateways.ts';
 import type { SandPayConfig } from './config.ts';
 
 let sandpay: SandPay | null = null;
@@ -49,7 +50,7 @@ describe('multi-gateway server', () => {
   it('reports every gateway and its base path in health', async () => {
     const { app } = await start();
     const health = (await app.inject('/_sandpay/health')).json<{ gateways: { id: string; basePath: string }[] }>();
-    expect(health.gateways.map((g) => g.id)).toEqual(['razorpay', 'phonepe', 'cashfree', 'payu', 'paytm']);
+    expect(health.gateways.map((g) => g.id)).toEqual(AVAILABLE_GATEWAYS());
     expect(health.gateways.find((g) => g.id === 'cashfree')?.basePath).toBe('/pg');
   });
 

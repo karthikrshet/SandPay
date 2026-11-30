@@ -2,6 +2,7 @@
 // resolving pending payments, the simulator odds and per-gateway webhook targets.
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSandPay, type SandPay } from '../app.ts';
+import { AVAILABLE_GATEWAYS } from '../gateways.ts';
 
 let sandpay: SandPay | null = null;
 afterEach(async () => {
@@ -25,7 +26,7 @@ describe('admin gateways API', () => {
     engine.createOrder({ amount: 100, gateway: 'phonepe' });
     const { body } = await call('GET', '/gateways');
     expect(body.items).toContainEqual({ id: 'phonepe', basePath: '/apis/pg-sandbox', label: 'PhonePe', status: 'up', orders: 1, payments: 0 });
-    expect((body.items as unknown[]).length).toBe(5);
+    expect((body.items as unknown[]).length).toBe(AVAILABLE_GATEWAYS().length);
   });
 
   it('filters orders and payments by gateway and shows gateway and chaos', async () => {

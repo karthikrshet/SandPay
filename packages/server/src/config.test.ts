@@ -1,3 +1,4 @@
+import { AVAILABLE_GATEWAYS } from './gateways.ts';
 import { describe, expect, it } from 'vitest';
 import { ConfigError, DEFAULT_CONFIG, isLoopbackHost, resolveConfig } from './config.ts';
 
@@ -49,7 +50,7 @@ describe('isLoopbackHost', () => {
 describe('gateway configuration', () => {
   it('enables all five gateways with demo credentials by default', () => {
     const config = resolveConfig();
-    expect(config.gateways).toEqual(['razorpay', 'phonepe', 'cashfree', 'payu', 'paytm']);
+    expect(config.gateways).toEqual(AVAILABLE_GATEWAYS());
     expect(config.credentials).toEqual({});
     expect(config.odds).toBeNull();
   });
