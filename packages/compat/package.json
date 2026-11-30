@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Cross-gateway compatibility suite: drives Razorpay, PhonePe, Cashfree, PayU and Paytm through their own APIs and checks they agree on one payment model.",
+  "description": "Cross-gateway compatibility suite: drives all 15 emulated gateways through their own APIs and checks they agree on one payment model.",
   "exports": {
     ".": "./src/index.ts"
   },

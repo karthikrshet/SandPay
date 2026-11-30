@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "SandPay's hosted payment page for PhonePe, Cashfree, PayU and Paytm: server-rendered, CSP-strict, Razorpay-style navy and blue theme.",
+  "description": "SandPay's hosted payment page for every non-Razorpay gateway (and mandate and link pages): server-rendered, CSP-strict, Razorpay-style navy and blue theme.",
   "exports": {
     ".": "./src/index.ts"
   },
