@@ -36,3 +36,26 @@ test('arrow keys move between method tabs and pay later completes', async ({ pag
   const payments = await (await request.get(`${SANDPAY}/pg/orders/${id}/payments`, { headers: CF })).json();
   expect(payments[0]).toMatchObject({ payment_status: 'SUCCESS', payment_group: 'pay_later', payment_method: { pay_later: { provider: 'simpl' } } });
 });
+
+test('mandate, payment link and global gateway pages pass axe', async ({ page, request }) => {
+  const stamp = Date.now();
+  const subscription = await (await request.post(`${SANDPAY}/pg/subscriptions`, { headers: { ...CF, 'x-api-version': '2025-01-01' }, data: { subscription_id: `e2e_sub_${stamp}`, customer_details: { customer_phone: '9999999999' }, plan_details: { plan_name: 'Monthly', plan_type: 'ON_DEMAND', plan_max_amount: 999 } } })).json();
+  const link = await (await request.post(`${SANDPAY}/pg/links`, { headers: CF, data: { link_id: `e2e_link_${stamp}`, link_amount: 250, link_purpose: 'Workshop', customer_details: { customer_phone: '9999999999' } } })).json();
+  const session = await (await request.post(`${SANDPAY}/stripe/v1/checkout/sessions`, { headers: { authorization: 'Bearer sk_test_sandpay_demo_key' }, form: { mode: 'payment', success_url: 'http://127.0.0.1:4011/_sandpay/health', 'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': '1500' } })).json();
+  for (const url of [subscription.sandpay_authorization_url, link.link_url, session.url]) {
+    await page.goto(url);
+    await expect(page.getByTestId('pay')).toBeVisible();
+    const result = await new AxeBuilder({ page }).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  }
+});
+
+test('a Stripe Checkout Session pays in the browser and lands on success_url', async ({ page, request }) => {
+  const session = await (await request.post(`${SANDPAY}/stripe/v1/checkout/sessions`, { headers: { authorization: 'Bearer sk_test_sandpay_demo_key' }, form: { mode: 'payment', success_url: 'http://127.0.0.1:4011/_sandpay/health?session_id={CHECKOUT_SESSION_ID}', 'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': '2500' } })).json();
+  await page.goto(session.url);
+  await page.getByRole('tab', { name: 'Card', exact: true }).click();
+  await page.getByTestId('pay').click();
+  await expect(page).toHaveURL(new RegExp(`session_id=${session.id}`));
+  const after = await (await request.get(`${SANDPAY}/stripe/v1/checkout/sessions/${session.id}`, { headers: { authorization: 'Bearer sk_test_sandpay_demo_key' } })).json();
+  expect(after).toMatchObject({ status: 'complete', payment_status: 'paid' });
+});
