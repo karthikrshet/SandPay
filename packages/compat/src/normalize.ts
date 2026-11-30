@@ -45,6 +45,13 @@ export function normalizeCcavenue(orderStatus: string): NormalState {
   return orderStatus === 'Initiated' ? 'created' : 'pending';
 }
 
+export function normalizeJuspay(status: string): NormalState {
+  if (status === 'CHARGED' || status === 'AUTO_REFUNDED') return 'paid';
+  if (status === 'NEW' || status === 'CREATED') return 'created';
+  if (/FAILED|DECLINED/.test(status)) return 'failed';
+  return 'pending';
+}
+
 export function normalizeRefund(state: string): NormalRefundState {
   const s = state.toUpperCase();
   if (['PROCESSED', 'COMPLETED', 'SUCCESS', 'TXN_SUCCESS', 'REFUNDED'].includes(s)) return 'processed';

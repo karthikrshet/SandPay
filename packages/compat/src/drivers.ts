@@ -8,7 +8,7 @@ import { generateSignature } from '@sandpay/provider-paytm';
 import { apiHash as ezbApiHash, requestHash as ezbRequestHash } from '@sandpay/provider-easebuzz';
 import { decrypt as ccDecrypt, encrypt as ccEncrypt, fromParams as ccFromParams, toParams as ccToParams } from '@sandpay/provider-ccavenue';
 import { expectOk, request } from './http.ts';
-import { normalizeCashfree, normalizeCcavenue, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
+import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
 
 export type CompatOutcome = 'success' | 'insufficient_funds' | 'pending';
 
@@ -295,6 +295,31 @@ export function instamojoDriver(base: string): Driver {
   };
 }
 
+export function juspayDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.juspay;
+  const headers = { authorization: `Basic ${Buffer.from(`${demo.id}:`).toString('base64')}`, 'x-merchantid': demo.extra.merchantId };
+  const pages = new Map<string, string>();
+  const order = async (ref: string) => expectOk(await request(`${base}/juspay/orders/${ref}`, { headers }), 'order status').json<{ status: string; refunds: { unique_request_id: string; status: string }[] }>();
+  return {
+    gateway: 'juspay',
+    async createOrder(ref, amount) {
+      const body = expectOk(await request(`${base}/juspay/session`, { headers, json: { order_id: ref.slice(-21), amount: paiseToRupeeString(amount), customer_id: 'compat_1', payment_page_client_id: 'sandpay', action: 'paymentPage' } }), 'session').json<{ payment_links: { web: string } }>();
+      pages.set(ref, new URL(body.payment_links.web).pathname);
+    },
+    reference: (ref) => ref.slice(-21),
+    pay: (ref, outcome, method) => payHosted(base, pages.get(ref) ?? '', outcome, method),
+    async status(ref) {
+      return normalizeJuspay((await order(ref.slice(-21))).status);
+    },
+    async refund(ref, refundRef, amount) {
+      expectOk(await request(`${base}/juspay/orders/${ref.slice(-21)}/refunds`, { headers, json: { unique_request_id: refundRef.slice(-40), amount: paiseToRupeeString(amount) } }), 'refund');
+    },
+    async refundStatus(ref, refundRef) {
+      return normalizeRefund((await order(ref.slice(-21))).refunds.find((r) => r.unique_request_id === refundRef.slice(-40))?.status ?? 'pending');
+    },
+  };
+}
+
 export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   razorpay: razorpayDriver,
   phonepe: phonepeDriver,
@@ -304,4 +329,5 @@ export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   ccavenue: ccavenueDriver,
   easebuzz: easebuzzDriver,
   instamojo: instamojoDriver,
+  juspay: juspayDriver,
 };
