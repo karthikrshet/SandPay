@@ -45,6 +45,15 @@ describe('multi-gateway dashboard', () => {
     expect(screen.getByText('2 orders · 1 payments')).toBeTruthy();
   });
 
+  it('takes a gateway down from its card', async () => {
+    const calls = mockApi({ '/session': SESSION, '/gateways': { items: [{ id: 'phonepe', label: 'PhonePe', basePath: '/apis/pg-sandbox', status: 'up', orders: 0, payments: 0 }] }, 'PUT /gateways/phonepe/outage': { id: 'phonepe', status: 'down' } });
+    navigate('/gateways');
+    render(<App />);
+    await waitFor(() => expect(screen.getByLabelText('Down')).toBeTruthy());
+    fireEvent.click(screen.getByLabelText('Down'));
+    await waitFor(() => expect(calls.find((c) => c.init?.method === 'PUT')?.init?.body).toBe(JSON.stringify({ mode: 'down' })));
+  });
+
   it('filters orders by gateway', async () => {
     const calls = mockApi({ '/session': SESSION, '/orders': { items: [ORDER] } });
     navigate('/orders');

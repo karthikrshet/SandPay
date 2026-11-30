@@ -48,6 +48,8 @@ export interface GatewayInfo {
   id: string;
   label: string;
   basePath: string;
+  /** Outage mode: up, degraded or down. */
+  status?: string;
   orders: number;
   payments: number;
 }

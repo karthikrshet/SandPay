@@ -1,6 +1,7 @@
 // One card per emulated gateway: where to point its SDK, the demo credentials, and how
 // much traffic it has seen. Everything here is copyable.
-import { useApi } from '../api.ts';
+import { useState } from 'react';
+import { api, useApi } from '../api.ts';
 import { Card, CopyButton, Empty, ErrorBox, GatewayBadge } from '../components/ui.tsx';
 import { Link } from '../router.tsx';
 import type { GatewayInfo } from '../types.ts';
@@ -22,8 +23,42 @@ const HOW: Record<string, string> = {
   paytm: 'Use this host instead of securegw-stage.paytm.in.',
 };
 
+const MODES = [
+  ['up', 'Up'],
+  ['degraded', 'Degraded'],
+  ['down', 'Down'],
+] as const;
+
+/** Outage switch: take this gateway down or degrade it to test failover. */
+function OutageSwitch({ gateway, onChange }: { gateway: GatewayInfo; onChange: () => void }) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const current = gateway.status ?? 'up';
+  return (
+    <fieldset className="mt-4 border-t border-sp-border pt-3">
+      <legend className="sr-only">{`Outage mode for ${gateway.label}`}</legend>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-sp-muted">Status</span>
+        {MODES.map(([mode, label]) => (
+          <label key={mode} className={`cursor-pointer rounded-full border px-3 py-1 ${current === mode ? (mode === 'up' ? 'border-green-700 bg-green-50 text-green-800' : 'border-red-700 bg-red-50 text-red-800') : 'border-sp-border'}`}>
+            <input
+              type="radio"
+              className="sr-only"
+              name={`outage-${gateway.id}`}
+              value={mode}
+              checked={current === mode}
+              onChange={() => void api(`/gateways/${gateway.id}/outage`, { method: 'PUT', body: { mode } }).then(onChange, (e: unknown) => setProblem(String(e)))}
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+      {problem && <ErrorBox message={problem} />}
+    </fieldset>
+  );
+}
+
 export function GatewaysPage() {
-  const { data, error } = useApi<{ items: GatewayInfo[] }>('/gateways');
+  const { data, error, reload } = useApi<{ items: GatewayInfo[] }>('/gateways');
   if (error) return <ErrorBox message={error} />;
   if (!data) return <Empty>Loading…</Empty>;
   const origin = window.location.origin;
@@ -49,6 +84,7 @@ export function GatewaysPage() {
                 </div>
               ))}
             </dl>
+            <OutageSwitch gateway={gateway} onChange={reload} />
           </Card>
         );
       })}
