@@ -90,3 +90,11 @@ describe('gateway options', () => {
     expect(() => parseStartOptions(['--odds', 'win=1'])).toThrow(/--odds/);
   });
 });
+
+describe('outage option', () => {
+  it('parses --outage and rejects bad modes', async () => {
+    const { parseStartOptions } = await import('./options.ts');
+    expect(parseStartOptions(['--outage', 'phonepe=down,cashfree=degraded']).config.outages).toEqual({ phonepe: 'down', cashfree: 'degraded' });
+    expect(() => parseStartOptions(['--outage', 'phonepe=meh'])).toThrow(/--outage/);
+  });
+});

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { GATEWAYS, isGatewayId, type GatewayId } from '@sandpay/core';
-import { parseOdds } from '@sandpay/gateway-kit';
+import { parseOdds, parseOutages } from '@sandpay/gateway-kit';
 import { AVAILABLE_GATEWAYS, DEFAULT_WEBHOOK_SECRET, type SandPayConfig } from '@sandpay/server';
 
 export class UsageError extends Error {
@@ -34,6 +34,7 @@ export const START_FLAGS = {
   gateways: { type: 'string', short: 'g' },
   'webhook-gateway': { type: 'string' },
   odds: { type: 'string' },
+  outage: { type: 'string' },
   'merchant-name': { type: 'string' },
   config: { type: 'string' },
   open: { type: 'boolean' },
@@ -150,6 +151,13 @@ export function parseStartOptions(argv: string[], env: NodeJS.ProcessEnv = {}, c
   if (v.gateways !== undefined) config.gateways = parseGateways(v.gateways);
   if (v.odds !== undefined) config.odds = parseOddsFlag(v.odds);
   if (v['merchant-name'] !== undefined) config.merchantName = v['merchant-name'];
+  if (v.outage !== undefined) {
+    try {
+      config.outages = parseOutages(v.outage);
+    } catch (error) {
+      throw new UsageError(`--outage: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
   if (v['no-auto-capture']) config.autoCapture = false;
   if (v['refund-delay'] !== undefined) config.refundDelaySeconds = int('refund-delay', v['refund-delay']);
   if (v['settlement-days'] !== undefined) config.settlementDays = int('settlement-days', v['settlement-days']);

@@ -56,6 +56,7 @@ Start options
   -g, --gateways <list>       gateways to emulate: razorpay,phonepe,cashfree,payu,paytm or all (default all)
       --odds <weights>        payment simulator, e.g. success=0.8,pending=0.1,failure=0.1
       --merchant-name <name>  shown on hosted pay pages
+      --outage <g=mode,…>     start gateways degraded or down, e.g. phonepe=down
       --key <id:secret>       Razorpay API key, repeatable (default rzp_test_SandPayDemo001)
       --webhook <url>         webhook target, repeatable
       --webhook-secret <s>    secret for X-Razorpay-Signature (default sandpay_webhook_secret)
