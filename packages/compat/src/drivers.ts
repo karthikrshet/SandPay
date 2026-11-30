@@ -7,9 +7,10 @@ import { commandHash, requestHash } from '@sandpay/provider-payu';
 import { generateSignature } from '@sandpay/provider-paytm';
 import { apiHash as ezbApiHash, requestHash as ezbRequestHash } from '@sandpay/provider-easebuzz';
 import { decrypt as ccDecrypt, encrypt as ccEncrypt, fromParams as ccFromParams, toParams as ccToParams } from '@sandpay/provider-ccavenue';
+import { decodeJws as bdDecode, signJws as bdSign } from '@sandpay/provider-billdesk';
 import { dataChecksum as zpDataChecksum, fieldsChecksum as zpFieldsChecksum } from '@sandpay/provider-zaakpay';
 import { expectOk, request } from './http.ts';
-import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
+import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizeBilldesk, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
 
 export type CompatOutcome = 'success' | 'insufficient_funds' | 'pending';
 
@@ -379,6 +380,40 @@ export function zaakpayDriver(base: string): Driver {
   };
 }
 
+export function billdeskDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.billdesk;
+  const orders = new Map<string, string>();
+  const refunds = new Map<string, string>();
+  let trace = 0;
+  const call = async <T>(path: string, body: object, what: string): Promise<T> => {
+    trace += 1;
+    const response = expectOk(await request(`${base}/payments/ve1_2${path}`, { method: 'POST', headers: { 'content-type': 'application/jose', accept: 'application/jose', 'bd-traceid': `compat${String(trace)}`, 'bd-timestamp': '20261130120000' }, body: bdSign({ mercid: demo.id, ...body }, demo.extra.clientId, demo.secret) }), what);
+    return bdDecode(response.text)?.payload as T;
+  };
+  return {
+    gateway: 'billdesk',
+    async createOrder(ref, amount) {
+      const order = await call<{ bdorderid: string }>('/orders/create', { orderid: ref, amount: paiseToRupeeString(amount), currency: '356', ru: 'http://localhost:3000/billdesk/return', itemcode: 'DIRECT' }, 'orders/create');
+      orders.set(ref, order.bdorderid);
+    },
+    pay: (ref, outcome, method) => payHosted(base, `/_sandpay/pay/billdesk/${orders.get(ref) ?? ''}`, outcome, method),
+    async status(ref) {
+      const response = await request(`${base}/payments/ve1_2/transactions/get`, { method: 'POST', headers: { 'content-type': 'application/jose', 'bd-traceid': 'compat-status', 'bd-timestamp': '1' }, body: bdSign({ mercid: demo.id, orderid: ref }, demo.extra.clientId, demo.secret) });
+      if (response.status === 404) return 'created';
+      return normalizeBilldesk((bdDecode(expectOk(response, 'transactions/get').text)?.payload as { auth_status?: string } | undefined)?.auth_status);
+    },
+    async refund(ref, refundRef, amount) {
+      const txn = await call<{ transactionid: string }>('/transactions/get', { orderid: ref }, 'transactions/get');
+      const refund = await call<{ refundid: string }>('/refunds/create', { transactionid: txn.transactionid, refund_amount: paiseToRupeeString(amount), merc_refund_ref_no: refundRef, currency: '356' }, 'refunds/create');
+      refunds.set(refundRef, refund.refundid);
+    },
+    async refundStatus(_ref, refundRef) {
+      const status = (await call<{ refund_status: string }>('/refunds/get', { refundid: refunds.get(refundRef) ?? '' }, 'refunds/get')).refund_status;
+      return normalizeRefund(status === '0799' ? 'PROCESSED' : status === '0899' ? 'FAILED' : 'PENDING');
+    },
+  };
+}
+
 export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   razorpay: razorpayDriver,
   phonepe: phonepeDriver,
@@ -391,4 +426,5 @@ export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   juspay: juspayDriver,
   pinelabs: pinelabsDriver,
   zaakpay: zaakpayDriver,
+  billdesk: billdeskDriver,
 };

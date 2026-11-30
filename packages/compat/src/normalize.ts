@@ -66,6 +66,12 @@ export function normalizeZaakpay(status: string | undefined): NormalState {
   return 'pending';
 }
 
+export function normalizeBilldesk(authStatus: string | undefined): NormalState {
+  if (authStatus === '0300') return 'paid';
+  if (authStatus === '0399') return 'failed';
+  return authStatus === undefined ? 'created' : 'pending';
+}
+
 export function normalizeRefund(state: string): NormalRefundState {
   const s = state.toUpperCase();
   if (['PROCESSED', 'COMPLETED', 'SUCCESS', 'TXN_SUCCESS', 'REFUNDED'].includes(s)) return 'processed';

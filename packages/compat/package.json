@@ -10,6 +10,7 @@
   "dependencies": {
     "@sandpay/core": "workspace:*",
     "@sandpay/gateway-kit": "workspace:*",
+    "@sandpay/provider-billdesk": "workspace:*",
     "@sandpay/provider-ccavenue": "workspace:*",
     "@sandpay/provider-easebuzz": "workspace:*",
     "@sandpay/provider-paytm": "workspace:*",
