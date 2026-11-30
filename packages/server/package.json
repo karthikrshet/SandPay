@@ -16,6 +16,7 @@
     "@sandpay/hosted": "workspace:*",
     "@sandpay/provider-cashfree": "workspace:*",
     "@sandpay/provider-ccavenue": "workspace:*",
+    "@sandpay/provider-easebuzz": "workspace:*",
     "@sandpay/provider-paytm": "workspace:*",
     "@sandpay/provider-payu": "workspace:*",
     "@sandpay/provider-phonepe": "workspace:*",

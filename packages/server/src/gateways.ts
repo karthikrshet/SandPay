@@ -4,6 +4,7 @@ import type { GatewayId, Provider } from '@sandpay/core';
 import type { OutcomeOdds } from '@sandpay/gateway-kit';
 import { cashfreeProvider } from '@sandpay/provider-cashfree';
 import { ccavenueProvider } from '@sandpay/provider-ccavenue';
+import { easebuzzProvider } from '@sandpay/provider-easebuzz';
 import { paytmProvider } from '@sandpay/provider-paytm';
 import { payuProvider } from '@sandpay/provider-payu';
 import { phonepeProvider } from '@sandpay/provider-phonepe';
@@ -20,6 +21,7 @@ export const GATEWAY_BASE_PATHS: Partial<Record<GatewayId, string>> = {
   cashfree: '/pg',
   payu: '/_payment',
   paytm: '/theia/api/v1',
+  easebuzz: '/payment/initiateLink',
   ccavenue: '/transaction/transaction.do',
 };
 
@@ -48,6 +50,7 @@ function providerFactories(
     cashfree: () => cashfreeProvider({ ...common, ...credentials('cashfree') }),
     payu: () => payuProvider({ ...common, ...credentials('payu') }),
     paytm: () => paytmProvider({ ...common, ...credentials('paytm') }),
+    easebuzz: () => easebuzzProvider({ ...common, ...credentials('easebuzz') }),
     ccavenue: () => ccavenueProvider({ ...common, ...credentials('ccavenue') }),
   };
 }

@@ -135,6 +135,9 @@ importers:
       '@sandpay/provider-ccavenue':
         specifier: workspace:*
         version: link:../provider-ccavenue
+      '@sandpay/provider-easebuzz':
+        specifier: workspace:*
+        version: link:../provider-easebuzz
       '@sandpay/provider-paytm':
         specifier: workspace:*
         version: link:../provider-paytm
@@ -238,6 +241,24 @@ importers:
         version: 4.6.7
 
   packages/provider-ccavenue:
+    dependencies:
+      '@fastify/formbody':
+        specifier: ^8.0.2
+        version: 8.0.2
+      '@sandpay/core':
+        specifier: workspace:*
+        version: link:../core
+      '@sandpay/gateway-kit':
+        specifier: workspace:*
+        version: link:../gateway-kit
+      '@sandpay/hosted':
+        specifier: workspace:*
+        version: link:../hosted
+      fastify:
+        specifier: ^5.12.7
+        version: 5.12.7
+
+  packages/provider-easebuzz:
     dependencies:
       '@fastify/formbody':
         specifier: ^8.0.2
@@ -373,6 +394,9 @@ importers:
       '@sandpay/provider-ccavenue':
         specifier: workspace:*
         version: link:../provider-ccavenue
+      '@sandpay/provider-easebuzz':
+        specifier: workspace:*
+        version: link:../provider-easebuzz
       '@sandpay/provider-paytm':
         specifier: workspace:*
         version: link:../provider-paytm
