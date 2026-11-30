@@ -1,0 +1,17 @@
+{
+  "name": "@sandpay/provider-stripe",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SandPay's Stripe emulator: PaymentIntents, Checkout Sessions, Refunds, idempotency keys and Stripe-Signature webhooks.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fastify/formbody": "^8.0.2",
+    "@sandpay/core": "workspace:*",
+    "@sandpay/gateway-kit": "workspace:*",
+    "@sandpay/hosted": "workspace:*",
+    "fastify": "^5.12.7"
+  }
+}
