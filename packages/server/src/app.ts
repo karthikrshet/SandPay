@@ -1,6 +1,6 @@
 // Wires core, a provider (Razorpay by default), checkout and webhooks into one Fastify app.
 import { createEngine, createFileEventStore, createMemoryEventStore, createOffsetClock, createRandom, eventGateway, NO_API_FAULTS, type ApiFaults, type Engine, type GatewayId, type Provider, type ProviderContext, type WebhookFormat } from '@sandpay/core';
-import type { OutcomeOdds } from '@sandpay/gateway-kit';
+import { mergeFaults, outageFaults, type OutageMode, type OutcomeOdds } from '@sandpay/gateway-kit';
 import { hostedAssets } from '@sandpay/hosted';
 import { razorpayProvider } from '@sandpay/provider-razorpay';
 import { createDispatcher, type Dispatcher, type Sender, type WebhookTarget } from '@sandpay/webhooks';
@@ -29,6 +29,9 @@ export interface SandPay {
   adminAuth: AdminAuth;
   /** The emulated gateways, by id. */
   providers: GatewayProviders;
+  /** Current outage mode per gateway ('up' when absent); change with setOutage. */
+  outages: Map<GatewayId, OutageMode>;
+  setOutage(gateway: GatewayId, mode: OutageMode): void;
   /** Live simulator odds (null = always succeed); change with setOdds. */
   odds(): OutcomeOdds | null;
   setOdds(odds: OutcomeOdds | null): void;
@@ -96,6 +99,7 @@ export async function createSandPay(overrides: Partial<SandPayConfig> = {}, deps
   let publicUrl = `http://${config.host}:${config.port}`;
   const webhookTargets: WebhookTarget[] = config.webhooks.map((w, i) => ({ id: `wh_${i + 1}`, url: w.url, secret: w.secret, events: w.events ?? null, ...(w.gateway && w.gateway !== 'razorpay' && { gateway: w.gateway }) }));
   let odds: OutcomeOdds | null = config.odds;
+  const outages = new Map<GatewayId, OutageMode>(Object.entries(config.outages) as [GatewayId, OutageMode][]);
   const providers = buildProviders(config, () => odds, deps.provider ?? razorpayProvider);
   const apiFaults: ApiFaults = { ...NO_API_FAULTS, ...config.apiFaults };
   const providerContext: ProviderContext = {
@@ -165,7 +169,20 @@ export async function createSandPay(overrides: Partial<SandPayConfig> = {}, deps
   if (config.log) attachRequestLog(app, deps.log ?? ((line) => process.stdout.write(`${line}\n`)));
   await app.register(rateLimit, { global: true, max: deps.rateLimitPerMinute ?? RATE_LIMIT_PER_MINUTE, timeWindow: '1 minute' });
   await app.register(hostedAssets);
-  for (const provider of providers.values()) await provider.register(app, providerContext);
+  // Each gateway sees the server-wide API faults plus its own outage mode.
+  for (const [gateway, provider] of providers) {
+    await provider.register(app, { ...providerContext, apiFaults: () => mergeFaults(apiFaults, outageFaults(outages.get(gateway))) });
+  }
+  // A gateway that is down also refuses its pay page and checkout, like a real outage.
+  app.addHook('onRequest', (request, reply, next) => {
+    const match = /^\/_sandpay\/(?:pay\/([a-z]+)\/(?!assets)|checkout\/pay)/.exec(request.url);
+    const gateway = (match?.[1] ?? (match ? 'razorpay' : null)) as GatewayId | null;
+    if (gateway && outages.get(gateway) === 'down') {
+      void reply.code(503).type('text/html; charset=utf-8').send(`<!doctype html><title>Gateway down · SandPay</title><link rel="stylesheet" href="/_sandpay/pay/assets/pay.css"><main class="sp-card"><h1>${gateway} is down</h1><p class="sp-muted">SandPay outage mode is on for this gateway. Try another gateway or turn the outage off in the dashboard.</p></main>`);
+      return;
+    }
+    next();
+  });
 
   let checkoutScript: Promise<string> | null = null;
   const loadScript = deps.checkoutScript ?? defaultCheckoutScript;
@@ -175,7 +192,7 @@ export async function createSandPay(overrides: Partial<SandPayConfig> = {}, deps
   });
 
   const adminAuth = createAdminAuth(config.dashboardPassword, deps.adminToken);
-  await app.register(adminApi, { prefix: `${INTERNAL_PREFIX}/api`, engine, dispatcher, webhookTargets, auth: adminAuth, accountId: config.accountId, keys: config.keys, apiFaults, gateways: [...providers.keys()].map((id) => ({ id, basePath: GATEWAY_BASE_PATHS[id] ?? '/' })), gatewayEvents: Object.fromEntries(Object.entries(formats).map(([id, f]) => [id, f.events])), odds: { get: () => odds, set: (next) => (odds = next) }, ...(deps.galleryDir && { galleryDir: deps.galleryDir }) });
+  await app.register(adminApi, { prefix: `${INTERNAL_PREFIX}/api`, engine, dispatcher, webhookTargets, auth: adminAuth, accountId: config.accountId, keys: config.keys, apiFaults, gateways: [...providers.keys()].map((id) => ({ id, basePath: GATEWAY_BASE_PATHS[id] ?? '/' })), gatewayEvents: Object.fromEntries(Object.entries(formats).map(([id, f]) => [id, f.events])), odds: { get: () => odds, set: (next) => (odds = next) }, outages: { get: (id) => outages.get(id) ?? 'up', set: (id, mode) => (mode === 'up' ? outages.delete(id) : outages.set(id, mode)) }, ...(deps.galleryDir && { galleryDir: deps.galleryDir }) });
   await app.register(dashboard, { auth: adminAuth, dashboardDir: deps.dashboardDir === undefined ? findDashboardDir() : deps.dashboardDir });
 
   app.get(`${INTERNAL_PREFIX}/health`, (_request, reply) =>
@@ -198,6 +215,11 @@ export async function createSandPay(overrides: Partial<SandPayConfig> = {}, deps
     webhookTargets,
     adminAuth,
     providers,
+    outages,
+    setOutage(gateway, mode) {
+      if (mode === 'up') outages.delete(gateway);
+      else outages.set(gateway, mode);
+    },
     odds: () => odds,
     setOdds(next) {
       odds = next;
