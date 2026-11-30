@@ -1,0 +1,17 @@
+{
+  "name": "@sandpay/provider-juspay",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SandPay's Juspay HyperCheckout emulator: session and order APIs, payment page links, HMAC-SHA256 return signatures, refunds and webhooks.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fastify/formbody": "^8.0.2",
+    "@sandpay/core": "workspace:*",
+    "@sandpay/gateway-kit": "workspace:*",
+    "@sandpay/hosted": "workspace:*",
+    "fastify": "^5.12.7"
+  }
+}
