@@ -3,9 +3,10 @@
 import type { AnyEvent, Engine, Order, Payment, Refund, WebhookFormat } from '@sandpay/core';
 import { toRefundId } from './ids.ts';
 import { paymentDetail, refundState, serializeOrderStatus } from './serializers.ts';
+import { serializeSubscriptionOrder } from './subscriptions.ts';
 import { authorizationForSecret } from './signatures.ts';
 
-export const PHONEPE_EVENTS = ['checkout.order.completed', 'checkout.order.failed', 'pg.refund.accepted', 'pg.refund.completed', 'pg.refund.failed'] as const;
+export const PHONEPE_EVENTS = ['checkout.order.completed', 'checkout.order.failed', 'pg.refund.accepted', 'pg.refund.completed', 'pg.refund.failed', 'subscription.setup.order.completed', 'subscription.setup.order.failed', 'subscription.redemption.order.completed', 'subscription.redemption.order.failed'] as const;
 
 const TYPES: Record<(typeof PHONEPE_EVENTS)[number], string> = {
   'checkout.order.completed': 'CHECKOUT_ORDER_COMPLETED',
@@ -13,6 +14,10 @@ const TYPES: Record<(typeof PHONEPE_EVENTS)[number], string> = {
   'pg.refund.accepted': 'PG_REFUND_ACCEPTED',
   'pg.refund.completed': 'PG_REFUND_COMPLETED',
   'pg.refund.failed': 'PG_REFUND_FAILED',
+  'subscription.setup.order.completed': 'SUBSCRIPTION_SETUP_ORDER_COMPLETED',
+  'subscription.setup.order.failed': 'SUBSCRIPTION_SETUP_ORDER_FAILED',
+  'subscription.redemption.order.completed': 'SUBSCRIPTION_REDEMPTION_ORDER_COMPLETED',
+  'subscription.redemption.order.failed': 'SUBSCRIPTION_REDEMPTION_ORDER_FAILED',
 };
 
 export function phonepeWebhookFormat(engine: Engine, merchantId: string): WebhookFormat {
@@ -40,9 +45,22 @@ export function phonepeWebhookFormat(engine: Engine, merchantId: string): Webhoo
       },
     };
   };
+  // Autopay setup and redemption orders get subscription events instead of checkout ones.
+  const subscriptionMessage = (event: AnyEvent) => {
+    if (event.type !== 'payment.captured' && event.type !== 'payment.failed' && event.type !== 'order.paid') return undefined;
+    const order = event.type === 'order.paid' ? event.data.order : event.data.payment.orderId ? engine.findOrder(event.data.payment.orderId) : undefined;
+    const kind = order?.meta?.kind;
+    if (!order || (kind !== 'mandate' && kind !== 'mandate_debit')) return undefined;
+    if (event.type === 'order.paid') return null;
+    const stage = kind === 'mandate' ? 'setup' : 'redemption';
+    const name = `subscription.${stage}.order.${event.type === 'payment.captured' ? 'completed' : 'failed'}` as (typeof PHONEPE_EVENTS)[number];
+    return { name, payload: { type: TYPES[name], event: name, payload: { merchantId, merchantOrderId: kind === 'mandate' ? order.meta?.setupOrderId : order.receipt, ...serializeSubscriptionOrder(engine, engine.getOrder(order.id), engine.clock.now()) } } };
+  };
   return {
     events: PHONEPE_EVENTS,
     format(event: AnyEvent) {
+      const subscription = subscriptionMessage(event);
+      if (subscription !== undefined) return subscription;
       switch (event.type) {
         case 'order.paid':
           return orderMessage('checkout.order.completed', event.data.order);
