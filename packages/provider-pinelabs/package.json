@@ -1,0 +1,17 @@
+{
+  "name": "@sandpay/provider-pinelabs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SandPay's Pine Labs Plural emulator: OAuth tokens, hosted checkout orders, order status, refunds and signed webhooks.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fastify/formbody": "^8.0.2",
+    "@sandpay/core": "workspace:*",
+    "@sandpay/gateway-kit": "workspace:*",
+    "@sandpay/hosted": "workspace:*",
+    "fastify": "^5.12.7"
+  }
+}
