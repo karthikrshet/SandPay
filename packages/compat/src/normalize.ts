@@ -78,6 +78,13 @@ export function normalizeAirpay(status: string | undefined, apTransactionId: str
   return apTransactionId ? 'pending' : 'created';
 }
 
+export function normalizeStripe(status: string, hasPaymentError: boolean): NormalState {
+  if (status === 'succeeded') return 'paid';
+  if (status === 'processing') return 'pending';
+  if (status === 'canceled' || hasPaymentError) return 'failed';
+  return 'created';
+}
+
 export function normalizeRefund(state: string): NormalRefundState {
   const s = state.toUpperCase();
   if (['PROCESSED', 'COMPLETED', 'SUCCESS', 'TXN_SUCCESS', 'REFUNDED'].includes(s)) return 'processed';

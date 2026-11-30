@@ -11,7 +11,7 @@ import { checksum as apChecksum, privateKey as apPrivateKey, toAirpay } from '@s
 import { decodeJws as bdDecode, signJws as bdSign } from '@sandpay/provider-billdesk';
 import { dataChecksum as zpDataChecksum, fieldsChecksum as zpFieldsChecksum } from '@sandpay/provider-zaakpay';
 import { expectOk, request } from './http.ts';
-import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizeAirpay, normalizeBilldesk, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
+import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizeAirpay, normalizeBilldesk, normalizeStripe, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
 
 export type CompatOutcome = 'success' | 'insufficient_funds' | 'pending';
 
@@ -448,6 +448,32 @@ export function airpayDriver(base: string): Driver {
   };
 }
 
+export function stripeDriver(base: string): Driver {
+  const auth = { authorization: `Bearer ${DEMO_CREDENTIALS.stripe.id}` };
+  const intents = new Map<string, string>();
+  const refunds = new Map<string, string>();
+  const call = async <T>(method: 'GET' | 'POST', path: string, form: Record<string, string> | undefined, what: string) => expectOk(await request(`${base}/stripe/v1${path}`, { method, headers: auth, ...(form && { form }) }), what).json<T>();
+  return {
+    gateway: 'stripe',
+    async createOrder(ref, amount) {
+      const intent = await call<{ id: string }>('POST', '/payment_intents', { amount: String(amount), currency: 'inr', confirm: 'true', return_url: 'http://localhost:3000/stripe/return', 'metadata[order_id]': ref }, 'payment_intents');
+      intents.set(ref, intent.id);
+    },
+    pay: (ref, outcome, method) => payHosted(base, `/_sandpay/pay/stripe/${intents.get(ref) ?? ''}`, outcome, method),
+    async status(ref) {
+      const intent = await call<{ status: string; last_payment_error: object | null }>('GET', `/payment_intents/${intents.get(ref) ?? ''}`, undefined, 'payment_intent');
+      return normalizeStripe(intent.status, intent.last_payment_error !== null);
+    },
+    async refund(ref, refundRef, amount) {
+      const refund = await call<{ id: string }>('POST', '/refunds', { payment_intent: intents.get(ref) ?? '', amount: String(amount), 'metadata[reference]': refundRef }, 'refunds');
+      refunds.set(refundRef, refund.id);
+    },
+    async refundStatus(_ref, refundRef) {
+      return normalizeRefund((await call<{ status: string }>('GET', `/refunds/${refunds.get(refundRef) ?? ''}`, undefined, 'refund')).status === 'succeeded' ? 'PROCESSED' : 'PENDING');
+    },
+  };
+}
+
 export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   razorpay: razorpayDriver,
   phonepe: phonepeDriver,
@@ -462,4 +488,5 @@ export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   zaakpay: zaakpayDriver,
   billdesk: billdeskDriver,
   airpay: airpayDriver,
+  stripe: stripeDriver,
 };
