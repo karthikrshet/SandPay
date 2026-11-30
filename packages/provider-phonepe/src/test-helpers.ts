@@ -24,15 +24,19 @@ export async function buildTestApp(): Promise<TestApp> {
   const provider = phonepeProvider();
   await provider.register(app, { engine, keys: [], accountId: 'acc_test', publicUrl: () => 'http://localhost:4010', allowedOrigins: [], apiFaults: () => faults, random: createRandom('pp') });
   let cached: string | null = null;
+  let expiresAt = 0;
+  // Refreshes like a real client once time travel passes expires_at.
   const token = async () => {
-    if (cached) return cached;
+    if (cached && engine.now() < expiresAt) return cached;
     const res = await app.inject({
       method: 'POST',
       url: `${SANDBOX}/v1/oauth/token`,
       payload: new URLSearchParams({ client_id: DEMO.id, client_secret: DEMO.secret, client_version: '1', grant_type: 'client_credentials' }).toString(),
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
     });
-    cached = (res.json<{ access_token: string }>()).access_token;
+    const body = res.json<{ access_token: string; expires_at: number }>();
+    cached = body.access_token;
+    expiresAt = body.expires_at;
     return cached;
   };
   const api: TestApp['api'] = async (method, url, payload, explicit) =>
