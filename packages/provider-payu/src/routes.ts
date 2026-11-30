@@ -4,11 +4,12 @@
 //   check_action_status, each signed with sha512(key|command|var1|salt).
 import formbody from '@fastify/formbody';
 import type { Engine, Order } from '@sandpay/core';
-import { installApiFaults, isSafeRedirectUrl, numericId, rupeesToPaise, type GatewayCredential } from '@sandpay/gateway-kit';
+import { createMandate, installApiFaults, isSafeRedirectUrl, numericId, rupeesToPaise, type GatewayCredential, type OutcomeOdds } from '@sandpay/gateway-kit';
 import { sendHtml } from '@sandpay/hosted';
 import type { FastifyInstance } from 'fastify';
 import { commandHash, hashMatches, requestHash } from './hash.ts';
 import { errorPage } from './pages.ts';
+import { payuRecurringCommand, siSpec } from './recurring.ts';
 import { verifyEntry } from './serializers.ts';
 
 export const PAY_PATH = '/_sandpay/pay/payu';
@@ -18,6 +19,8 @@ export interface PayuRouteOptions {
   credentials: readonly GatewayCredential[];
   faults: Parameters<typeof installApiFaults>[1]['faults'];
   random: { next(): number };
+  publicUrl?: () => string;
+  odds?: () => OutcomeOdds | null;
 }
 
 type Form = Partial<Record<string, string>>;
@@ -47,7 +50,15 @@ export async function payuRoutes(app: FastifyInstance, options: PayuRouteOptions
       if (engine.findOrderByReference('payu', fields.txnid)) return sendHtml(reply, errorPage('Duplicate transaction ID'), 400);
       const meta: Record<string, string> = { ...fields };
       delete meta.txnid;
-      const order = engine.createOrder({ amount, receipt: fields.txnid, gateway: 'payu', meta: { ...meta, phone: form.phone ?? '', surl: form.surl ?? '', furl: form.furl ?? '' } });
+      const orderMeta = { ...meta, phone: form.phone ?? '', surl: form.surl ?? '', furl: form.furl ?? '' };
+      if (form.si === '1') {
+        // Standing instruction: this payment authorises a mandate (its mihpayid is the authpayuid).
+        const spec = siSpec(form.si_details, fields.txnid, engine.now());
+        if (typeof spec === 'string') return sendHtml(reply, errorPage(spec), 400);
+        const mandate = createMandate(engine, 'payu', { ...spec, authAmount: amount, meta: orderMeta });
+        return reply.redirect(`${PAY_PATH}/${mandate.id}`, 303);
+      }
+      const order = engine.createOrder({ amount, receipt: fields.txnid, gateway: 'payu', meta: orderMeta });
       return reply.redirect(`${PAY_PATH}/${order.id}`, 303);
     });
 
@@ -71,7 +82,7 @@ export async function payuRoutes(app: FastifyInstance, options: PayuRouteOptions
           case 'check_action_status':
             return actionStatus(var1);
           default:
-            return { status: 0, msg: `Invalid command ${command}` };
+            return payuRecurringCommand(engine, command, var1, { key: credential.id, publicUrl: options.publicUrl ?? (() => ''), random: options.random, ...(options.odds && { odds: options.odds }) }) ?? { status: 0, msg: `Invalid command ${command}` };
         }
       };
       service.post<{ Body: Form }>('/merchant/postservice.php', (request) => handler(request.body ?? {}));
