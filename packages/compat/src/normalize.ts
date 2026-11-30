@@ -39,9 +39,15 @@ export function normalizePaytm(resultStatus: string, resultCode: string): Normal
   return resultCode === '402' ? 'created' : 'pending';
 }
 
+export function normalizeCcavenue(orderStatus: string): NormalState {
+  if (['Successful', 'Shipped', 'Refunded', 'Success'].includes(orderStatus)) return 'paid';
+  if (['Unsuccessful', 'Aborted', 'Failure', 'Invalid', 'Cancelled'].includes(orderStatus)) return 'failed';
+  return orderStatus === 'Initiated' ? 'created' : 'pending';
+}
+
 export function normalizeRefund(state: string): NormalRefundState {
   const s = state.toUpperCase();
-  if (['PROCESSED', 'COMPLETED', 'SUCCESS', 'TXN_SUCCESS'].includes(s)) return 'processed';
+  if (['PROCESSED', 'COMPLETED', 'SUCCESS', 'TXN_SUCCESS', 'REFUNDED'].includes(s)) return 'processed';
   if (['FAILED', 'CANCELLED', 'TXN_FAILURE', 'FAILURE'].includes(s)) return 'failed';
   return 'pending';
 }

@@ -5,8 +5,9 @@ import type { GatewayId, Paise, PaymentMethod } from '@sandpay/core';
 import { DEMO_CREDENTIALS, paiseToRupeeString } from '@sandpay/gateway-kit';
 import { commandHash, requestHash } from '@sandpay/provider-payu';
 import { generateSignature } from '@sandpay/provider-paytm';
+import { decrypt as ccDecrypt, encrypt as ccEncrypt, fromParams as ccFromParams, toParams as ccToParams } from '@sandpay/provider-ccavenue';
 import { expectOk, request } from './http.ts';
-import { normalizeCashfree, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
+import { normalizeCashfree, normalizeCcavenue, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
 
 export type CompatOutcome = 'success' | 'insufficient_funds' | 'pending';
 
@@ -178,10 +179,46 @@ export function paytmDriver(base: string): Driver {
   };
 }
 
+export function ccavenueDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.ccavenue;
+  const pages = new Map<string, string>();
+  const api = async <T>(command: string, body: object) => {
+    const response = expectOk(await request(`${base}/apis/servlet/DoWebTrans`, { form: { enc_request: ccEncrypt(JSON.stringify(body), demo.secret), access_code: demo.id, command, request_type: 'JSON', response_type: 'JSON', version: '1.2' } }), command);
+    const params = ccFromParams(response.text);
+    if (params.status !== '0') throw new Error(`${command} failed: ${params.enc_response ?? ''}`);
+    return JSON.parse(ccDecrypt(params.enc_response ?? '', demo.secret)) as T;
+  };
+  const status = (ref: string) => api<{ order_status: string; reference_no: string }>('orderStatusTracker', { order_no: ref });
+  return {
+    gateway: 'ccavenue',
+    async createOrder(ref, amount) {
+      const data = { merchant_id: demo.extra.merchantId, order_id: ref, currency: 'INR', amount: paiseToRupeeString(amount), redirect_url: 'http://localhost:3000/cc', cancel_url: 'http://localhost:3000/cc-cancel' };
+      const response = await request(`${base}/transaction/transaction.do?command=initiateTransaction`, { form: { encRequest: ccEncrypt(ccToParams(data), demo.secret), access_code: demo.id } });
+      if (response.status !== 303) throw new Error(`initiateTransaction failed with HTTP ${response.status}`);
+      pages.set(ref, response.headers.get('location') ?? '');
+    },
+    pay: (ref, outcome, method) => payHosted(base, pages.get(ref) ?? '', outcome, method),
+    async status(ref) {
+      return normalizeCcavenue((await status(ref)).order_status);
+    },
+    async refund(ref, refundRef, amount) {
+      const { reference_no } = await status(ref);
+      const body = await api<{ refund_status: number; reason: string }>('refundOrder', { reference_no, refund_amount: paiseToRupeeString(amount), refund_ref_no: refundRef });
+      if (body.refund_status !== 0) throw new Error(`refund failed: ${body.reason}`);
+    },
+    async refundStatus(ref, refundRef) {
+      const { reference_no } = await status(ref);
+      const body = await api<{ refund_Details: { refund_ref_no: string; refund_status: string }[] }>('getRefundDetails', { reference_no });
+      return normalizeRefund(body.refund_Details.find((r) => r.refund_ref_no === refundRef)?.refund_status ?? 'pending');
+    },
+  };
+}
+
 export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   razorpay: razorpayDriver,
   phonepe: phonepeDriver,
   cashfree: cashfreeDriver,
   payu: payuDriver,
   paytm: paytmDriver,
+  ccavenue: ccavenueDriver,
 };
