@@ -19,13 +19,14 @@ export async function call(gateway, url, init, timeoutMs) {
     throw new GatewayError(gateway, error.name === 'TimeoutError' ? `timed out after ${timeoutMs} ms` : `network error (${error.message})`, { retryable: true });
   }
   const text = await response.text();
-  let body = null;
-  try {
-    body = text ? JSON.parse(text) : null;
-  } catch {
-    body = text;
-  }
-  return { status: response.status, body };
+  const parse = () => {
+    try {
+      return text ? JSON.parse(text) : null;
+    } catch {
+      return text;
+    }
+  };
+  return { status: response.status, body: parse() };
 }
 
 const fail = (gateway, { status, body }) => {
