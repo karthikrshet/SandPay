@@ -9,7 +9,9 @@ import { authenticate } from './auth.ts';
 import { apiError, conflict, invalid, notFound, rateLimited, timeout, toCashfreeError, type CashfreeError } from './errors.ts';
 import { numericId } from './format.ts';
 import { createOrderRequest, firstIssue, orderPayRequest, refundRequest, terminateOrderRequest } from './schemas.ts';
+import { cashfreeLinkRoutes } from './links.ts';
 import { orderStatus, serializeOrder, serializePayment, serializeRefund } from './serializers.ts';
+import { cashfreeSubscriptionRoutes } from './subscriptions.ts';
 
 export const PAY_PATH = '/_sandpay/pay/cashfree';
 /** Seconds a UPI collect request waits for the customer before resolving. */
@@ -172,6 +174,9 @@ export function cashfreeRoutes(app: FastifyInstance, options: CashfreeRouteOptio
     if (!refund || payment?.orderId !== order.id) throw notFound('refund');
     return serializeRefund(refund, order);
   });
+
+  cashfreeSubscriptionRoutes(app, { engine, publicUrl: options.publicUrl, random: options.random, ...(options.odds && { odds: options.odds }) });
+  cashfreeLinkRoutes(app, { engine, publicUrl: options.publicUrl });
 
   done();
 }
