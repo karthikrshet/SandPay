@@ -1,5 +1,6 @@
 // Server configuration with safe defaults: loopback only, test keys only.
 import { isTestKeyId, type ApiKey } from '@sandpay/provider-razorpay';
+import { AVAILABLE_GATEWAYS } from './gateways.ts';
 import { GATEWAYS, isGatewayId, type ApiFaults, type GatewayId } from '@sandpay/core';
 import { assertTestCredential, validateOdds, type GatewayCredential, type OutcomeOdds } from '@sandpay/gateway-kit';
 import { BlockedTargetError, validateTargetUrl, type FaultConfig } from '@sandpay/webhooks';
@@ -74,7 +75,7 @@ export const DEFAULT_CONFIG: SandPayConfig = {
   apiFaults: {},
   allowedOrigins: [],
   log: false,
-  gateways: [...GATEWAYS],
+  gateways: AVAILABLE_GATEWAYS(),
   credentials: {},
   odds: null,
   merchantName: 'SandPay Demo Store',
@@ -118,6 +119,7 @@ export function resolveConfig(overrides: Partial<SandPayConfig> = {}): SandPayCo
   if (config.gateways.length === 0) throw new ConfigError('enable at least one gateway');
   for (const gateway of config.gateways) {
     if (!isGatewayId(gateway)) throw new ConfigError(`unknown gateway "${String(gateway)}" (use ${GATEWAYS.join(', ')})`);
+    if (!AVAILABLE_GATEWAYS().includes(gateway)) throw new ConfigError(`gateway "${gateway}" is not available in this build`);
   }
   for (const [gateway, credentials] of Object.entries(config.credentials) as [OtherGateway, GatewayCredential[]][]) {
     for (const credential of credentials) {

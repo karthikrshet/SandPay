@@ -13,7 +13,7 @@ import type { SandPayConfig } from './config.ts';
 export type GatewayProviders = Map<GatewayId, Provider<FastifyInstance>>;
 
 /** Base paths each gateway's SDK should point at, for the banner, health and docs. */
-export const GATEWAY_BASE_PATHS: Record<GatewayId, string> = {
+export const GATEWAY_BASE_PATHS: Partial<Record<GatewayId, string>> = {
   razorpay: '/v1',
   phonepe: '/apis/pg-sandbox',
   cashfree: '/pg',
@@ -23,13 +23,28 @@ export const GATEWAY_BASE_PATHS: Record<GatewayId, string> = {
 
 export function buildProviders(config: SandPayConfig, odds: () => OutcomeOdds | null, razorpay: Provider<FastifyInstance> = razorpayProvider): GatewayProviders {
   const common = { merchantName: config.merchantName, odds };
-  const credentials = <K extends keyof SandPayConfig['credentials']>(gateway: K) => (config.credentials[gateway] ? { credentials: config.credentials[gateway] } : {});
-  const factories: Record<GatewayId, () => Provider<FastifyInstance>> = {
+  const credentials = (gateway: keyof SandPayConfig['credentials']) => (config.credentials[gateway] ? { credentials: config.credentials[gateway] } : {});
+  const factories = providerFactories(common, credentials, razorpay);
+  return new Map(config.gateways.map((gateway) => {
+    const factory = factories[gateway];
+    if (!factory) throw new Error(`gateway ${gateway} is not available in this build`);
+    return [gateway, factory()];
+  }));
+}
+
+/** Gateways this build can emulate. */
+export const AVAILABLE_GATEWAYS = (): GatewayId[] => Object.keys(providerFactories({ merchantName: '', odds: () => null }, () => ({}), razorpayProvider)) as GatewayId[];
+
+function providerFactories(
+  common: { merchantName: string; odds: () => OutcomeOdds | null },
+  credentials: (gateway: keyof SandPayConfig['credentials']) => { credentials?: NonNullable<SandPayConfig['credentials'][keyof SandPayConfig['credentials']]> },
+  razorpay: Provider<FastifyInstance>,
+): Partial<Record<GatewayId, () => Provider<FastifyInstance>>> {
+  return {
     razorpay: () => razorpay,
     phonepe: () => phonepeProvider({ ...common, ...credentials('phonepe') }),
     cashfree: () => cashfreeProvider({ ...common, ...credentials('cashfree') }),
     payu: () => payuProvider({ ...common, ...credentials('payu') }),
     paytm: () => paytmProvider({ ...common, ...credentials('paytm') }),
   };
-  return new Map(config.gateways.map((gateway) => [gateway, factories[gateway]()]));
 }

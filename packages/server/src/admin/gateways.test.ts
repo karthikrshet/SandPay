@@ -72,7 +72,7 @@ describe('admin gateways API', () => {
     expect(sandpay.webhookTargets[0]).toMatchObject({ gateway: 'phonepe' });
     const { body } = await call('GET', '/webhooks/targets');
     expect((body.eventsByGateway as Record<string, string[]>).cashfree).toContain('PAYMENT_SUCCESS_WEBHOOK');
-    expect((await call('PUT', '/webhooks/targets', [{ url: 'http://localhost:3000/x', secret: 's', gateway: 'stripe' }])).status).toBe(400);
+    expect((await call('PUT', '/webhooks/targets', [{ url: 'http://localhost:3000/x', secret: 's', gateway: 'square' }])).status).toBe(400);
   });
 
   it('accepts connection-reset API faults', async () => {

@@ -175,11 +175,11 @@ export async function createSandPay(overrides: Partial<SandPayConfig> = {}, deps
   });
 
   const adminAuth = createAdminAuth(config.dashboardPassword, deps.adminToken);
-  await app.register(adminApi, { prefix: `${INTERNAL_PREFIX}/api`, engine, dispatcher, webhookTargets, auth: adminAuth, accountId: config.accountId, keys: config.keys, apiFaults, gateways: [...providers.keys()].map((id) => ({ id, basePath: GATEWAY_BASE_PATHS[id] })), gatewayEvents: Object.fromEntries(Object.entries(formats).map(([id, f]) => [id, f.events])), odds: { get: () => odds, set: (next) => (odds = next) }, ...(deps.galleryDir && { galleryDir: deps.galleryDir }) });
+  await app.register(adminApi, { prefix: `${INTERNAL_PREFIX}/api`, engine, dispatcher, webhookTargets, auth: adminAuth, accountId: config.accountId, keys: config.keys, apiFaults, gateways: [...providers.keys()].map((id) => ({ id, basePath: GATEWAY_BASE_PATHS[id] ?? '/' })), gatewayEvents: Object.fromEntries(Object.entries(formats).map(([id, f]) => [id, f.events])), odds: { get: () => odds, set: (next) => (odds = next) }, ...(deps.galleryDir && { galleryDir: deps.galleryDir }) });
   await app.register(dashboard, { auth: adminAuth, dashboardDir: deps.dashboardDir === undefined ? findDashboardDir() : deps.dashboardDir });
 
   app.get(`${INTERNAL_PREFIX}/health`, (_request, reply) =>
-    reply.send({ ok: true, name: 'SandPay', time: engine.now(), gateways: [...providers.keys()].map((id) => ({ id, basePath: GATEWAY_BASE_PATHS[id] })) }),
+    reply.send({ ok: true, name: 'SandPay', time: engine.now(), gateways: [...providers.keys()].map((id) => ({ id, basePath: GATEWAY_BASE_PATHS[id] ?? '/' })) }),
   );
 
   let timer: NodeJS.Timeout | null = null;

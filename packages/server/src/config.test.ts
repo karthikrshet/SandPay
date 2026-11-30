@@ -56,7 +56,7 @@ describe('gateway configuration', () => {
 
   it('rejects unknown gateways and empty lists', () => {
     expect(() => resolveConfig({ gateways: [] })).toThrow(/at least one gateway/);
-    expect(() => resolveConfig({ gateways: ['stripe' as never] })).toThrow(/unknown gateway "stripe"/);
+    expect(() => resolveConfig({ gateways: ['square' as never] })).toThrow(/unknown gateway "square"/);
   });
 
   it('refuses live-looking gateway credentials', () => {
