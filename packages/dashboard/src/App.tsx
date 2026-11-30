@@ -128,7 +128,7 @@ export function App() {
             {error && <ErrorBox message={error} />}
             {session ? route(path, session) : !error && <Empty>Loading…</Empty>}
           </main>
-          <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-sp-muted lg:px-8">SandPay is an independent open-source test tool, not affiliated with or endorsed by Razorpay, PhonePe, Cashfree, PayU or Paytm.</footer>
+          <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-sp-muted lg:px-8">SandPay is an independent open-source test tool, not affiliated with or endorsed by any payment gateway it emulates.</footer>
         </div>
       </div>
     </LiveContext.Provider>
