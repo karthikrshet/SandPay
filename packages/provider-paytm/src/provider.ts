@@ -21,7 +21,7 @@ export function paytmProvider(options: PaytmProviderOptions = {}): Provider<Fast
     name: 'paytm',
     isTestKeyId: (id) => /TEST|STAG/i.test(id),
     async register(app, context) {
-      await paytmRoutes(app, { engine: context.engine, credentials, faults: context.apiFaults, random: context.random });
+      await paytmRoutes(app, { engine: context.engine, credentials, faults: context.apiFaults, random: context.random, publicUrl: context.publicUrl, ...(options.odds && { odds: options.odds }) });
       await paytmHosted(app, { engine: context.engine, keyFor, merchantName: options.merchantName ?? 'SandPay Demo Store', ...(options.odds && { odds: options.odds }), random: context.random });
     },
     webhookFormat: (context) => paytmWebhookFormat(context.engine, keyFor),

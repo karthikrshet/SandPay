@@ -6,9 +6,10 @@
 import { randomBytes } from 'node:crypto';
 import formbody from '@fastify/formbody';
 import type { Engine, Order } from '@sandpay/core';
-import { applyStatusChaos, installApiFaults, isSafeRedirectUrl, rupeesToPaise, type GatewayCredential } from '@sandpay/gateway-kit';
+import { applyStatusChaos, installApiFaults, isSafeRedirectUrl, rupeesToPaise, type GatewayCredential, type OutcomeOdds } from '@sandpay/gateway-kit';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { generateSignature, verifySignature } from './checksum.ts';
+import { paytmRecurringRoutes } from './recurring.ts';
 import { refundStatusBody, statusBody, txnId } from './serializers.ts';
 
 export const PAY_PATH = '/_sandpay/pay/paytm';
@@ -18,6 +19,8 @@ export interface PaytmRouteOptions {
   credentials: readonly GatewayCredential[];
   faults: Parameters<typeof installApiFaults>[1]['faults'];
   random: { next(): number };
+  publicUrl?: () => string;
+  odds?: () => OutcomeOdds | null;
 }
 
 interface Signed<B> {
@@ -151,5 +154,7 @@ export async function paytmRoutes(app: FastifyInstance, options: PaytmRouteOptio
       if (!refund || !payment || !order || order.receipt !== check.body.orderId) return respond(reply, check.body.mid, fail('631', 'Record not found', 'TXN_FAILURE'));
       return respond(reply, check.body.mid, refundStatusBody(refund, order, payment, check.body.mid ?? ''));
     });
+
+    paytmRecurringRoutes(scope, { engine, publicUrl: options.publicUrl ?? (() => ''), random: options.random, ...(options.odds && { odds: options.odds }), verified, respond, fail });
   });
 }
