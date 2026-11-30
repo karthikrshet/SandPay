@@ -26,9 +26,35 @@ const GATEWAY_STYLES: Record<string, string> = {
   cashfree: 'bg-gw-cashfree/10 text-gw-cashfree',
   payu: 'bg-gw-payu/10 text-gw-payu',
   paytm: 'bg-gw-paytm/10 text-gw-paytm',
+  ccavenue: 'bg-gw-ccavenue/10 text-gw-ccavenue',
+  easebuzz: 'bg-gw-easebuzz/10 text-gw-easebuzz',
+  instamojo: 'bg-gw-instamojo/10 text-gw-instamojo',
+  juspay: 'bg-gw-juspay/10 text-gw-juspay',
+  pinelabs: 'bg-gw-pinelabs/10 text-gw-pinelabs',
+  zaakpay: 'bg-gw-zaakpay/10 text-gw-zaakpay',
+  billdesk: 'bg-gw-billdesk/10 text-gw-billdesk',
+  airpay: 'bg-gw-airpay/10 text-gw-airpay',
+  stripe: 'bg-gw-stripe/10 text-gw-stripe',
+  paypal: 'bg-gw-paypal/10 text-gw-paypal',
 };
 
-export const GATEWAY_NAMES: Record<string, string> = { razorpay: 'Razorpay', phonepe: 'PhonePe', cashfree: 'Cashfree', payu: 'PayU', paytm: 'Paytm' };
+export const GATEWAY_NAMES: Record<string, string> = {
+  razorpay: 'Razorpay',
+  phonepe: 'PhonePe',
+  cashfree: 'Cashfree',
+  payu: 'PayU',
+  paytm: 'Paytm',
+  ccavenue: 'CCAvenue',
+  easebuzz: 'Easebuzz',
+  instamojo: 'Instamojo',
+  juspay: 'Juspay',
+  pinelabs: 'Pine Labs Plural',
+  zaakpay: 'Zaakpay',
+  billdesk: 'BillDesk',
+  airpay: 'Airpay',
+  stripe: 'Stripe',
+  paypal: 'PayPal',
+};
 
 /** A coloured chip naming the emulated gateway. */
 export function GatewayBadge({ gateway }: { gateway: string | undefined }) {

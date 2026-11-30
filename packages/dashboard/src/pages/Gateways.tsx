@@ -13,6 +13,16 @@ const DEMO: Record<string, [string, string][]> = {
   cashfree: [['x-client-id', 'TEST_SANDPAY_APP_ID'], ['x-client-secret', 'cfsk_ma_test_sandpay_secret']],
   payu: [['key', 'sp_test_key'], ['salt', 'sp_test_salt']],
   paytm: [['MID', 'SANDPAYTEST0000001'], ['merchant key', 'SandPayPaytmKey1']],
+  ccavenue: [['merchant_id', 'SANDPAYTEST1'], ['access_code', 'AVSP00SANDPAYTEST'], ['working key', 'SANDPAYCCAVENUEWORKINGKEY0000001']],
+  easebuzz: [['key', 'SANDPAYTESTKEY'], ['salt', 'SANDPAYTESTSALT']],
+  instamojo: [['client_id', 'test_sandpay_client'], ['client_secret', 'test_sandpay_secret'], ['private salt', 'sandpay_instamojo_salt']],
+  juspay: [['API key', 'SANDPAYTESTAPIKEY'], ['merchant id', 'sandpay_test'], ['response key', 'sandpay_response_key']],
+  pinelabs: [['client_id', 'sandpay-test-client'], ['client_secret', 'sandpay_plural_secret']],
+  zaakpay: [['merchantIdentifier', 'sandpaytestmerchant0000000000001'], ['secret key', 'sandpay_zaakpay_secret_key']],
+  billdesk: [['merchant id', 'SANDPAYUAT'], ['client id', 'sandpayuat'], ['secret', 'sandpay_billdesk_hmac_secret']],
+  airpay: [['merchant id', 'SANDPAYTEST'], ['username', 'sandpayuser'], ['password', 'sandpaypass'], ['secret', 'sandpay_airpay_secret']],
+  stripe: [['secret key', 'sk_test_sandpay_demo_key'], ['webhook secret', 'whsec_sandpay_demo']],
+  paypal: [['client id', 'SandPaySandboxClientId'], ['secret', 'SandPaySandboxSecret']],
 };
 
 const HOW: Record<string, string> = {
@@ -21,6 +31,16 @@ const HOW: Record<string, string> = {
   cashfree: 'Use this instead of https://sandbox.cashfree.com/pg.',
   payu: 'Post your checkout form here instead of https://test.payu.in/_payment.',
   paytm: 'Use this host instead of securegw-stage.paytm.in.',
+  ccavenue: 'Post encRequest here instead of test.ccavenue.com; the APIs answer at /apis/servlet/DoWebTrans.',
+  easebuzz: 'Use this host instead of testpay.easebuzz.in (and testdashboard.easebuzz.in for APIs).',
+  instamojo: 'Use this instead of https://test.instamojo.com.',
+  juspay: 'Use this instead of https://sandbox.juspay.in.',
+  pinelabs: 'Use this instead of the Plural UAT host (pluraluat.v2.pinepg.in).',
+  zaakpay: 'Use this instead of https://zaakstaging.zaakpay.com.',
+  billdesk: 'Use this instead of https://uat1.billdesk.com/u2 (JOSE, HS256).',
+  airpay: 'Post your checkout here instead of payments.airpay.co.in.',
+  stripe: 'Point the Stripe SDK host here; send your sk_test_ key as usual.',
+  paypal: 'Use this instead of https://api-m.sandbox.paypal.com.',
 };
 
 const MODES = [
