@@ -5,7 +5,10 @@ import type { AnyEvent } from '../events/types.ts';
 
 import type { Gateway } from '../entities/index.ts';
 
-export const GATEWAYS = ['razorpay', 'phonepe', 'cashfree', 'payu', 'paytm'] as const satisfies readonly Gateway[];
+export const GATEWAYS = ['razorpay', 'phonepe', 'cashfree', 'payu', 'paytm', 'ccavenue', 'easebuzz', 'instamojo', 'juspay', 'pinelabs', 'zaakpay', 'billdesk', 'airpay', 'stripe', 'paypal'] as const satisfies readonly Gateway[];
+
+/** Gateways whose customers usually pay in currencies other than INR. */
+export const GLOBAL_GATEWAYS: readonly GatewayId[] = ['stripe', 'paypal'];
 export type GatewayId = Gateway;
 
 /** Orders created before multi-gateway support (and Razorpay orders) carry no gateway field. */
@@ -24,6 +27,16 @@ export const GATEWAY_LABELS: Record<GatewayId, string> = {
   cashfree: 'Cashfree',
   payu: 'PayU',
   paytm: 'Paytm',
+  ccavenue: 'CCAvenue',
+  easebuzz: 'Easebuzz',
+  instamojo: 'Instamojo',
+  juspay: 'Juspay',
+  pinelabs: 'Pine Labs Plural',
+  zaakpay: 'Zaakpay',
+  billdesk: 'BillDesk',
+  airpay: 'Airpay',
+  stripe: 'Stripe',
+  paypal: 'PayPal',
 };
 
 /**

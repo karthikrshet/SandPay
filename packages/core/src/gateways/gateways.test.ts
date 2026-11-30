@@ -4,13 +4,15 @@ import { DEFAULT_GATEWAY, eventGateway, gatewayOf, GATEWAY_LABELS, GATEWAYS, isG
 
 describe('gateways', () => {
   it('lists every gateway with a label', () => {
-    expect(GATEWAYS).toEqual(['razorpay', 'phonepe', 'cashfree', 'payu', 'paytm']);
+    expect(GATEWAYS).toHaveLength(15);
+    expect(GATEWAYS.slice(0, 5)).toEqual(['razorpay', 'phonepe', 'cashfree', 'payu', 'paytm']);
+    expect(new Set(GATEWAYS).size).toBe(GATEWAYS.length);
     for (const id of GATEWAYS) expect(GATEWAY_LABELS[id]).toBeTruthy();
   });
 
   it('recognises gateway ids', () => {
     expect(isGatewayId('phonepe')).toBe(true);
-    expect(isGatewayId('stripe')).toBe(false);
+    expect(isGatewayId('square')).toBe(false);
     expect(isGatewayId(42)).toBe(false);
   });
 

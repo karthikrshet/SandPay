@@ -13,7 +13,22 @@ export type UnixSeconds = number;
 export type OrderStatus = 'created' | 'attempted' | 'paid';
 
 /** Which emulated gateway owns an entity. Absent means Razorpay (see core/gateways). */
-export type Gateway = 'razorpay' | 'phonepe' | 'cashfree' | 'payu' | 'paytm';
+export type Gateway =
+  | 'razorpay'
+  | 'phonepe'
+  | 'cashfree'
+  | 'payu'
+  | 'paytm'
+  | 'ccavenue'
+  | 'easebuzz'
+  | 'instamojo'
+  | 'juspay'
+  | 'pinelabs'
+  | 'zaakpay'
+  | 'billdesk'
+  | 'airpay'
+  | 'stripe'
+  | 'paypal';
 
 export interface Order {
   id: string;
