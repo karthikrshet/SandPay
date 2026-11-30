@@ -13,7 +13,8 @@
     "@sandpay/provider-ccavenue": "workspace:*",
     "@sandpay/provider-easebuzz": "workspace:*",
     "@sandpay/provider-paytm": "workspace:*",
-    "@sandpay/provider-payu": "workspace:*"
+    "@sandpay/provider-payu": "workspace:*",
+    "@sandpay/provider-zaakpay": "workspace:*"
   },
   "devDependencies": {
     "@sandpay/server": "workspace:*"

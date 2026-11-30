@@ -59,6 +59,13 @@ export function normalizePinelabs(status: string): NormalState {
   return 'pending';
 }
 
+export function normalizeZaakpay(status: string | undefined): NormalState {
+  if (status === 'SUCCESS' || status === 'REFUNDED' || status === 'PARTIALLY_REFUNDED') return 'paid';
+  if (status === 'INITIATED') return 'created';
+  if (status === 'FAILED' || status === 'CANCELLED') return 'failed';
+  return 'pending';
+}
+
 export function normalizeRefund(state: string): NormalRefundState {
   const s = state.toUpperCase();
   if (['PROCESSED', 'COMPLETED', 'SUCCESS', 'TXN_SUCCESS', 'REFUNDED'].includes(s)) return 'processed';

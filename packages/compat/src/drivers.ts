@@ -7,8 +7,9 @@ import { commandHash, requestHash } from '@sandpay/provider-payu';
 import { generateSignature } from '@sandpay/provider-paytm';
 import { apiHash as ezbApiHash, requestHash as ezbRequestHash } from '@sandpay/provider-easebuzz';
 import { decrypt as ccDecrypt, encrypt as ccEncrypt, fromParams as ccFromParams, toParams as ccToParams } from '@sandpay/provider-ccavenue';
+import { dataChecksum as zpDataChecksum, fieldsChecksum as zpFieldsChecksum } from '@sandpay/provider-zaakpay';
 import { expectOk, request } from './http.ts';
-import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizePinelabs, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
+import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
 
 export type CompatOutcome = 'success' | 'insufficient_funds' | 'pending';
 
@@ -350,6 +351,34 @@ export function pinelabsDriver(base: string): Driver {
   };
 }
 
+export function zaakpayDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.zaakpay;
+  const signed = async (path: string, data: object, what: string) => {
+    const json = JSON.stringify({ merchantIdentifier: demo.id, mode: '0', ...data });
+    return expectOk(await request(`${base}${path}`, { form: { data: json, checksum: zpDataChecksum(json, demo.secret) } }), what);
+  };
+  const check = async (ref: string) => (await signed('/checkTxn?v=5', { orderDetail: { orderId: ref } }, 'checkTxn')).json<{ orders: { txnStatus?: string; refundDetails?: { merchantRefId: string; status: string }[] }[] }>().orders[0];
+  return {
+    gateway: 'zaakpay',
+    async createOrder(ref, amount) {
+      const fields = { merchantIdentifier: demo.id, orderId: ref, amount: String(amount), currency: 'INR', buyerEmail: 'compat@example.com', returnUrl: 'http://localhost:3000/zaakpay/return' };
+      expectOk(await request(`${base}/api/paymentTransact/V8`, { form: { ...fields, checksum: zpFieldsChecksum(fields, demo.secret) } }), 'paymentTransact');
+    },
+    pay: (ref, outcome, method) => payHosted(base, `/_sandpay/pay/zaakpay/${ref}`, outcome, method),
+    async status(ref) {
+      return normalizeZaakpay((await check(ref))?.txnStatus);
+    },
+    async refund(ref, refundRef, amount) {
+      const body = (await signed('/updateTxn', { updateDesired: 22, merchantRefId: refundRef, orderDetail: { orderId: ref, amount: String(amount) } }, 'updateTxn')).json<{ responseCode: string; responseDescription: string }>();
+      if (body.responseCode !== '230') throw new Error(`refund failed: ${body.responseDescription}`);
+    },
+    async refundStatus(ref, refundRef) {
+      const status = (await check(ref))?.refundDetails?.find((r) => r.merchantRefId === refundRef)?.status;
+      return normalizeRefund(status === 'SUCCESS' ? 'SUCCESS' : status === 'FAILED' ? 'FAILED' : 'PENDING');
+    },
+  };
+}
+
 export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   razorpay: razorpayDriver,
   phonepe: phonepeDriver,
@@ -361,4 +390,5 @@ export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   instamojo: instamojoDriver,
   juspay: juspayDriver,
   pinelabs: pinelabsDriver,
+  zaakpay: zaakpayDriver,
 };

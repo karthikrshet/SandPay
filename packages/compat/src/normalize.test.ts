@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizePinelabs, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund } from './normalize.ts';
+import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund } from './normalize.ts';
 
 describe('normalisers', () => {
   it('map every gateway onto one model', () => {
@@ -13,6 +13,7 @@ describe('normalisers', () => {
     expect(normalizePaytm('PENDING', '402')).toBe('created');
     expect(normalizePaytm('PENDING', '400')).toBe('pending');
     expect(['NEW', 'PENDING_VBV', 'CHARGED', 'AUTHORIZATION_FAILED', 'JUSPAY_DECLINED'].map(normalizeJuspay)).toEqual(['created', 'pending', 'paid', 'failed', 'failed']);
+    expect(['INITIATED', 'PENDING', 'SUCCESS', 'PARTIALLY_REFUNDED', 'CANCELLED'].map(normalizeZaakpay)).toEqual(['created', 'pending', 'paid', 'paid', 'failed']);
     expect(['CREATED', 'PENDING', 'PROCESSED', 'PARTIALLY_REFUNDED', 'FAILED'].map(normalizePinelabs)).toEqual(['created', 'pending', 'paid', 'paid', 'failed']);
     expect(['Initiated', 'Awaited', 'Successful', 'Shipped', 'Aborted'].map(normalizeCcavenue)).toEqual(['created', 'pending', 'paid', 'paid', 'failed']);
   });
