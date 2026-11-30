@@ -4,6 +4,7 @@ import { assertTestCredential, DEMO_CREDENTIALS, type GatewayCredential, type Ou
 import type { FastifyInstance } from 'fastify';
 import { createTokenStore } from './auth.ts';
 import { phonepeHosted } from './hosted.ts';
+import { phonepeSubscriptionHosted } from './subscription-hosted.ts';
 import { phonepeRoutes } from './routes.ts';
 import { phonepeWebhookFormat } from './webhook-format.ts';
 
@@ -25,8 +26,10 @@ export function phonepeProvider(options: PhonePeProviderOptions = {}): Provider<
     name: 'phonepe',
     isTestKeyId: (id) => /TEST|SANDBOX|UAT/i.test(id),
     async register(app, context) {
-      await phonepeRoutes(app, { engine: context.engine, credentials, tokens, publicUrl: context.publicUrl, faults: context.apiFaults, random: context.random });
-      await phonepeHosted(app, { engine: context.engine, merchantName: options.merchantName ?? 'SandPay Demo Store', ...(options.odds && { odds: options.odds }), random: context.random });
+      await phonepeRoutes(app, { engine: context.engine, credentials, tokens, publicUrl: context.publicUrl, faults: context.apiFaults, random: context.random, ...(options.odds && { odds: options.odds }) });
+      const hosted = { engine: context.engine, merchantName: options.merchantName ?? 'SandPay Demo Store', ...(options.odds && { odds: options.odds }), random: context.random };
+      await phonepeHosted(app, hosted);
+      await phonepeSubscriptionHosted(app, hosted);
     },
     webhookFormat: (context) => phonepeWebhookFormat(context.engine, merchantId),
   };
