@@ -11,3 +11,4 @@ export * from './fastify.ts';
 export * from './resolutions.ts';
 export * from './ids.ts';
 export * from './outage.ts';
+export * from './mandates.ts';
