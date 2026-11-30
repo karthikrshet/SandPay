@@ -85,6 +85,12 @@ export function normalizeStripe(status: string, hasPaymentError: boolean): Norma
   return 'created';
 }
 
+export function normalizePaypal(orderStatus: string, captureStatus: string | undefined): NormalState {
+  if (orderStatus !== 'COMPLETED') return orderStatus === 'APPROVED' ? 'pending' : orderStatus === 'VOIDED' ? 'failed' : 'created';
+  if (captureStatus === 'DECLINED') return 'failed';
+  return captureStatus === 'PENDING' ? 'pending' : 'paid';
+}
+
 export function normalizeRefund(state: string): NormalRefundState {
   const s = state.toUpperCase();
   if (['PROCESSED', 'COMPLETED', 'SUCCESS', 'TXN_SUCCESS', 'REFUNDED'].includes(s)) return 'processed';

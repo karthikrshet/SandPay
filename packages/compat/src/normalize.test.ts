@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizeAirpay, normalizeBilldesk, normalizeStripe, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund } from './normalize.ts';
+import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizeAirpay, normalizeBilldesk, normalizePaypal, normalizeStripe, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund } from './normalize.ts';
 
 describe('normalisers', () => {
   it('map every gateway onto one model', () => {
@@ -15,6 +15,7 @@ describe('normalisers', () => {
     expect(['NEW', 'PENDING_VBV', 'CHARGED', 'AUTHORIZATION_FAILED', 'JUSPAY_DECLINED'].map(normalizeJuspay)).toEqual(['created', 'pending', 'paid', 'failed', 'failed']);
     expect([normalizeAirpay('200', '1'), normalizeAirpay('401', '1'), normalizeAirpay('211', '1'), normalizeAirpay('211', '')]).toEqual(['paid', 'failed', 'pending', 'created']);
     expect([normalizeStripe('succeeded', false), normalizeStripe('processing', false), normalizeStripe('requires_payment_method', true), normalizeStripe('requires_action', false)]).toEqual(['paid', 'pending', 'failed', 'created']);
+    expect([normalizePaypal('COMPLETED', 'COMPLETED'), normalizePaypal('COMPLETED', 'PARTIALLY_REFUNDED'), normalizePaypal('COMPLETED', 'DECLINED'), normalizePaypal('COMPLETED', 'PENDING'), normalizePaypal('PAYER_ACTION_REQUIRED', undefined)]).toEqual(['paid', 'paid', 'failed', 'pending', 'created']);
     expect(['0300', '0399', '0002', undefined].map(normalizeBilldesk)).toEqual(['paid', 'failed', 'pending', 'created']);
     expect(['INITIATED', 'PENDING', 'SUCCESS', 'PARTIALLY_REFUNDED', 'CANCELLED'].map(normalizeZaakpay)).toEqual(['created', 'pending', 'paid', 'paid', 'failed']);
     expect(['CREATED', 'PENDING', 'PROCESSED', 'PARTIALLY_REFUNDED', 'FAILED'].map(normalizePinelabs)).toEqual(['created', 'pending', 'paid', 'paid', 'failed']);

@@ -11,7 +11,7 @@ import { checksum as apChecksum, privateKey as apPrivateKey, toAirpay } from '@s
 import { decodeJws as bdDecode, signJws as bdSign } from '@sandpay/provider-billdesk';
 import { dataChecksum as zpDataChecksum, fieldsChecksum as zpFieldsChecksum } from '@sandpay/provider-zaakpay';
 import { expectOk, request } from './http.ts';
-import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizeAirpay, normalizeBilldesk, normalizeStripe, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
+import { normalizeCashfree, normalizeCcavenue, normalizeJuspay, normalizeAirpay, normalizeBilldesk, normalizePaypal, normalizeStripe, normalizePinelabs, normalizeZaakpay, normalizePaytm, normalizePayu, normalizePhonePe, normalizeRazorpay, normalizeRefund, type NormalRefundState, type NormalState } from './normalize.ts';
 
 export type CompatOutcome = 'success' | 'insufficient_funds' | 'pending';
 
@@ -474,6 +474,49 @@ export function stripeDriver(base: string): Driver {
   };
 }
 
+export function paypalDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.paypal;
+  const orders = new Map<string, { id: string; approve: string }>();
+  const refunds = new Map<string, string>();
+  const declined = new Set<string>();
+  let token: string | null = null;
+  const auth = async () => {
+    token ??= expectOk(await request(`${base}/v1/oauth2/token`, { headers: { authorization: `Basic ${Buffer.from(`${demo.id}:${demo.secret}`).toString('base64')}` }, form: { grant_type: 'client_credentials' } }), 'oauth2/token').json<{ access_token: string }>().access_token;
+    return { authorization: `Bearer ${token}` };
+  };
+  interface PaypalOrder { id: string; status: string; links: { rel: string; href: string }[]; purchase_units: { payments?: { captures: { id: string; status: string }[] } }[] }
+  const get = async (ref: string) => expectOk(await request(`${base}/v2/checkout/orders/${orders.get(ref)?.id ?? ''}`, { headers: await auth() }), 'order').json<PaypalOrder>();
+  return {
+    gateway: 'paypal',
+    async createOrder(ref, amount) {
+      const order = expectOk(await request(`${base}/v2/checkout/orders`, { headers: await auth(), json: { intent: 'CAPTURE', purchase_units: [{ reference_id: ref, amount: { currency_code: 'INR', value: paiseToRupeeString(amount) } }], payment_source: { paypal: { experience_context: { return_url: 'http://localhost:3000/paypal/return', cancel_url: 'http://localhost:3000/paypal/cancel' } } } } }), 'create order').json<PaypalOrder>();
+      orders.set(ref, { id: order.id, approve: new URL(order.links.find((l) => l.rel === 'payer-action')?.href ?? base).pathname });
+    },
+    async pay(ref, outcome, method) {
+      await payHosted(base, orders.get(ref)?.approve ?? '', outcome, method);
+      declined.delete(ref);
+      // PayPal needs the merchant to capture an approved order before money moves; a declined
+      // funding source comes back as 422 INSTRUMENT_DECLINED.
+      if ((await get(ref)).status !== 'APPROVED') return;
+      const capture = await request(`${base}/v2/checkout/orders/${orders.get(ref)?.id ?? ''}/capture`, { headers: await auth(), json: {} });
+      if (capture.status === 422 && capture.text.includes('INSTRUMENT_DECLINED')) declined.add(ref);
+      else expectOk(capture, 'capture');
+    },
+    async status(ref) {
+      const order = await get(ref);
+      return declined.has(ref) && order.status === 'PAYER_ACTION_REQUIRED' ? 'failed' : normalizePaypal(order.status, order.purchase_units[0]?.payments?.captures[0]?.status);
+    },
+    async refund(ref, refundRef, amount) {
+      const capture = (await get(ref)).purchase_units[0]?.payments?.captures[0]?.id ?? '';
+      const refund = expectOk(await request(`${base}/v2/payments/captures/${capture}/refund`, { headers: await auth(), json: { amount: { currency_code: 'INR', value: paiseToRupeeString(amount) }, invoice_id: refundRef } }), 'refund').json<{ id: string }>();
+      refunds.set(refundRef, refund.id);
+    },
+    async refundStatus(_ref, refundRef) {
+      return normalizeRefund(expectOk(await request(`${base}/v2/payments/refunds/${refunds.get(refundRef) ?? ''}`, { headers: await auth() }), 'refund status').json<{ status: string }>().status);
+    },
+  };
+}
+
 export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   razorpay: razorpayDriver,
   phonepe: phonepeDriver,
@@ -489,4 +532,5 @@ export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   billdesk: billdeskDriver,
   airpay: airpayDriver,
   stripe: stripeDriver,
+  paypal: paypalDriver,
 };
