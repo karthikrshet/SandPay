@@ -7,6 +7,7 @@ import { BlockedTargetError, validateTargetUrl, type Dispatcher, type FaultConfi
 import type { FastifyPluginCallback, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { checkAdminRequest, type AdminAuth } from './auth.ts';
+import { settlementReport, toCsv } from './reports.ts';
 import { scenarioRoutes } from './scenarios.ts';
 
 export interface AdminApiOptions {
@@ -184,6 +185,19 @@ export const adminApi: FastifyPluginCallback<AdminApiOptions> = (app, options, d
   app.post<{ Params: { id: string } }>('/subscriptions/:id/cancel', (request, reply) =>
     reply.send({ subscription: toWireSubscription(engine.cancelSubscription(request.params.id), baseUrl(request)) }),
   );
+
+  app.get<{ Querystring: { gateway?: string; from?: string; to?: string; format?: string } }>('/reports/settlements', (request, reply) => {
+    const q = request.query;
+    const gateway = q.gateway && isGatewayId(q.gateway) ? q.gateway : undefined;
+    if (q.gateway && !gateway) return reply.code(400).send({ error: { code: 'BAD_REQUEST_ERROR', description: `unknown gateway ${q.gateway}` } });
+    const time = (v: string | undefined) => (v === undefined ? undefined : /^\d+$/.test(v) ? Number(v) : Math.floor(Date.parse(v) / 1000));
+    const from = time(q.from);
+    const to = time(q.to);
+    if (Number.isNaN(from) || Number.isNaN(to)) return reply.code(400).send({ error: { code: 'BAD_REQUEST_ERROR', description: 'from and to must be unix seconds or ISO dates' } });
+    const report = settlementReport(engine, { ...(gateway && { gateway }), ...(from !== undefined && { from }), ...(to !== undefined && { to }) });
+    if (q.format === 'csv') return reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="sandpay-settlements-${gateway ?? 'all'}.csv"`).send(toCsv(report.rows));
+    return reply.send(report);
+  });
 
   app.get('/settlements', (_request, reply) =>
     reply.send({ items: engine.listSettlements().map((s) => ({ ...toWireSettlement(s), payment_ids: s.paymentIds, refund_ids: s.refundIds, dispute_ids: s.disputeIds })) }),
