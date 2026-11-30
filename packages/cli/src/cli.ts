@@ -31,7 +31,8 @@ export interface Result {
 
 export const VERSION = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
-export const HELP = `SandPay — every Indian payment gateway on localhost: Razorpay, PhonePe, Cashfree, PayU, Paytm.
+export const HELP = `SandPay — 15 payment gateways on localhost: Razorpay, PhonePe, Cashfree, PayU, Paytm, CCAvenue,
+Easebuzz, Instamojo, Juspay, Pine Labs, Zaakpay, BillDesk, Airpay, Stripe and PayPal.
 
 Usage
   sandpay [start] [options]        start the server (default command)
