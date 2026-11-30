@@ -1,6 +1,6 @@
 {
   "name": "sandpay",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Every Indian payment gateway plus Stripe and PayPal on localhost: 15 emulators (Razorpay, PhonePe, Cashfree, PayU, Paytm, CCAvenue, Easebuzz, Instamojo, Juspay, Pine Labs, Zaakpay, BillDesk, Airpay, Stripe, PayPal) with webhooks, UPI, mandates and chaos testing. Independent project; never moves money.",
   "keywords": [
     "api-mock",
