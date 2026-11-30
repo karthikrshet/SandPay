@@ -103,6 +103,17 @@ export async function ccavenueRoutes(app: FastifyInstance, options: CcavenueRout
               return respond({ refund_status: 1, reason: error instanceof Error ? error.message : 'Refund failed', error_code: '51318' });
             }
           }
+          case 'getRefundDetails': {
+            const ref = String(request_.reference_no ?? '');
+            const payment = engine.listPayments().find((p) => p.gateway === 'ccavenue' && trackingId(p) === ref);
+            if (!payment) return respond({ status: 1, error_desc: 'Invalid reference number', error_code: '51308' });
+            const refunds = engine.listRefunds({ paymentId: payment.id }).map((r) => ({
+              refund_ref_no: r.receipt,
+              refund_amt: r.amount / 100,
+              refund_status: r.status === 'processed' ? 'Processed' : r.status === 'failed' ? 'Failed' : 'Pending',
+            }));
+            return respond({ reference_no: ref, refund_Details: refunds, status: 0, error_code: '' });
+          }
           default:
             return reply.type('text/plain').send(`status=1&enc_response=Invalid command ${String(form.command ?? '')}&enc_error_code=51419`);
         }

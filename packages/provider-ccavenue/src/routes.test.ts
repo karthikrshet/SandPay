@@ -45,8 +45,10 @@ describe('CCAvenue APIs', () => {
     expect(await api('orderStatusTracker', { order_no: 'CC-2001' })).toMatchObject({ order_status: 'Successful', reference_no: reference, order_amt: 1500, status: 0 });
     expect(await api('refundOrder', { reference_no: reference, refund_amount: '500.00', refund_ref_no: 'R-1' })).toEqual({ refund_status: 0, reason: '', error_code: '' });
     expect(await api('refundOrder', { reference_no: reference, refund_amount: '1.00', refund_ref_no: 'R-1' })).toMatchObject({ refund_status: 1, reason: 'Duplicate refund_ref_no' });
+    expect(await api('getRefundDetails', { reference_no: reference })).toMatchObject({ refund_Details: [{ refund_ref_no: 'R-1', refund_amt: 500, refund_status: 'Pending' }] });
     engine.advanceTime(5_000);
     expect(await api('orderStatusTracker', { reference_no: reference })).toMatchObject({ order_status: 'Shipped', refund_amt: 500 });
+    expect(await api('getRefundDetails', { reference_no: reference })).toMatchObject({ refund_Details: [{ refund_status: 'Processed' }] });
   });
 
   it('reports unknown orders and bad commands', async () => {
