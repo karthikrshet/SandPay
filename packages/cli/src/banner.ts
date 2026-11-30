@@ -33,6 +33,16 @@ export function banner(input: { version: string; url: string; dashboardUrl: stri
     cashfree: ['Cashfree', `${url}/pg  ${style.dim('app TEST_SANDPAY_APP_ID')}`],
     payu: ['PayU', `${url}/_payment  ${style.dim('key sp_test_key')}`],
     paytm: ['Paytm', `${url}/theia/api/v1  ${style.dim('MID SANDPAYTEST0000001')}`],
+    ccavenue: ['CCAvenue', `${url}/transaction/transaction.do  ${style.dim('access code AVSP00SANDPAYTEST')}`],
+    easebuzz: ['Easebuzz', `${url}/payment/initiateLink  ${style.dim('key SANDPAYTESTKEY')}`],
+    instamojo: ['Instamojo', `${url}/v2  ${style.dim('client test_sandpay_client')}`],
+    juspay: ['Juspay', `${url}/juspay  ${style.dim('merchant sandpay_test')}`],
+    pinelabs: ['Pine Labs', `${url}/api  ${style.dim('client sandpay-test-client')}`],
+    zaakpay: ['Zaakpay', `${url}/api/paymentTransact/V8  ${style.dim('merchant sandpaytestmerchant…')}`],
+    billdesk: ['BillDesk', `${url}/payments/ve1_2  ${style.dim('mercid SANDPAYUAT')}`],
+    airpay: ['Airpay', `${url}/pay/index.php  ${style.dim('mercid SANDPAYTEST')}`],
+    stripe: ['Stripe', `${url}/stripe/v1  ${style.dim('or /v1 with sk_test_sandpay_demo_key')}`],
+    paypal: ['PayPal', `${url}/v2/checkout/orders  ${style.dim('client SandPaySandboxClientId')}`],
   };
   for (const id of config.gateways ?? ['razorpay']) {
     const [label, value] = gateways[id] ?? [id, url];
