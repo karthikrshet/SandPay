@@ -10,3 +10,4 @@ export * from './simulator.ts';
 export * from './fastify.ts';
 export * from './resolutions.ts';
 export * from './ids.ts';
+export * from './outage.ts';
