@@ -1,0 +1,2013 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SandPay control API",
+    "version": "1.0.0",
+    "description": "SandPay's own admin API, served at /_sandpay/api. The dashboard and CLI use it to inspect state, inject chaos, take gateways down, travel in time and download settlement reports. Gateway APIs (Razorpay, Stripe, PayPal, \u2026) follow each gateway's own documentation; see docs/gateways. Authenticate with the session token printed by `sandpay start` as a Bearer token (the dashboard uses a cookie plus x-sandpay-csrf).",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    },
+    "contact": {
+      "url": "https://github.com/karthikrshet/SandPay"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:4010/_sandpay/api",
+      "description": "Local SandPay"
+    }
+  ],
+  "security": [
+    {
+      "sessionToken": []
+    }
+  ],
+  "paths": {
+    "/session": {
+      "get": {
+        "summary": "Current dashboard session and CSRF token",
+        "tags": [
+          "Session"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getSession"
+      }
+    },
+    "/events": {
+      "get": {
+        "summary": "Event log page",
+        "tags": [
+          "Events"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Return events after this sequence number"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Page size"
+          }
+        ],
+        "operationId": "getEvents"
+      }
+    },
+    "/events.jsonl": {
+      "get": {
+        "summary": "Whole event log as JSON lines",
+        "tags": [
+          "Events"
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON lines",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getEventsJsonl"
+      }
+    },
+    "/stream": {
+      "get": {
+        "summary": "Server-sent events: live engine events",
+        "tags": [
+          "Events"
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE stream",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getStream"
+      }
+    },
+    "/orders": {
+      "get": {
+        "summary": "Search orders across gateways",
+        "tags": [
+          "Orders"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text search"
+          },
+          {
+            "name": "gateway",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "razorpay",
+                "phonepe",
+                "cashfree",
+                "payu",
+                "paytm",
+                "ccavenue",
+                "easebuzz",
+                "instamojo",
+                "juspay",
+                "pinelabs",
+                "zaakpay",
+                "billdesk",
+                "airpay",
+                "stripe",
+                "paypal"
+              ]
+            },
+            "description": "Gateway id"
+          }
+        ],
+        "operationId": "getOrders"
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "summary": "One order with payments and timeline",
+        "tags": [
+          "Orders"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Engine order id"
+          }
+        ],
+        "operationId": "getOrdersId"
+      }
+    },
+    "/orders/{id}/chaos": {
+      "put": {
+        "summary": "Attach or clear a chaos preset on an order",
+        "tags": [
+          "Chaos"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Engine order id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "preset": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Preset id from GET /chaos/presets, or null"
+                  }
+                },
+                "required": [
+                  "preset"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "putOrdersIdChaos"
+      }
+    },
+    "/payments": {
+      "get": {
+        "summary": "Search payments across gateways",
+        "tags": [
+          "Payments"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text search"
+          },
+          {
+            "name": "gateway",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "razorpay",
+                "phonepe",
+                "cashfree",
+                "payu",
+                "paytm",
+                "ccavenue",
+                "easebuzz",
+                "instamojo",
+                "juspay",
+                "pinelabs",
+                "zaakpay",
+                "billdesk",
+                "airpay",
+                "stripe",
+                "paypal"
+              ]
+            },
+            "description": "Gateway id"
+          }
+        ],
+        "operationId": "getPayments"
+      }
+    },
+    "/payments/{id}": {
+      "get": {
+        "summary": "One payment",
+        "tags": [
+          "Payments"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Engine payment id"
+          }
+        ],
+        "operationId": "getPaymentsId"
+      }
+    },
+    "/payments/{id}/capture": {
+      "post": {
+        "summary": "Capture an authorized payment",
+        "tags": [
+          "Payments"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Engine payment id"
+          }
+        ],
+        "operationId": "postPaymentsIdCapture"
+      }
+    },
+    "/payments/{id}/resolve": {
+      "post": {
+        "summary": "Resolve a pending payment (bank answers late)",
+        "tags": [
+          "Payments"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Engine payment id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "outcome": {
+                    "type": "string",
+                    "description": "success, insufficient_funds, bank_down, upi_pin or cancelled"
+                  }
+                },
+                "required": [
+                  "outcome"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "postPaymentsIdResolve"
+      }
+    },
+    "/payments/{id}/late-authorize": {
+      "post": {
+        "summary": "Authorize a failed payment late, as banks sometimes do",
+        "tags": [
+          "Payments"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Engine payment id"
+          }
+        ],
+        "operationId": "postPaymentsIdLateAuthorize"
+      }
+    },
+    "/payments/{id}/dispute": {
+      "post": {
+        "summary": "Raise a dispute (chargeback) as the bank",
+        "tags": [
+          "Disputes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Engine payment id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "description": "Paise"
+                  },
+                  "reason_code": {
+                    "type": "string"
+                  },
+                  "respond_in_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 60
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postPaymentsIdDispute"
+      }
+    },
+    "/disputes/{id}/resolve": {
+      "post": {
+        "summary": "Close a dispute as won or lost",
+        "tags": [
+          "Disputes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Dispute id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "won",
+                      "lost"
+                    ]
+                  }
+                },
+                "required": [
+                  "outcome"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "postDisputesIdResolve"
+      }
+    },
+    "/disputes/{id}/accept": {
+      "post": {
+        "summary": "Accept a dispute",
+        "tags": [
+          "Disputes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Dispute id"
+          }
+        ],
+        "operationId": "postDisputesIdAccept"
+      }
+    },
+    "/disputes/{id}/submit": {
+      "post": {
+        "summary": "Submit dispute evidence",
+        "tags": [
+          "Disputes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Dispute id"
+          }
+        ],
+        "operationId": "postDisputesIdSubmit"
+      }
+    },
+    "/refunds/{id}/process": {
+      "post": {
+        "summary": "Process a pending refund now",
+        "tags": [
+          "Refunds"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Refund id"
+          }
+        ],
+        "operationId": "postRefundsIdProcess"
+      }
+    },
+    "/refunds/{id}/fail": {
+      "post": {
+        "summary": "Fail a pending refund",
+        "tags": [
+          "Refunds"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Refund id"
+          }
+        ],
+        "operationId": "postRefundsIdFail"
+      }
+    },
+    "/customers": {
+      "get": {
+        "summary": "Customers",
+        "tags": [
+          "Billing"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getCustomers"
+      }
+    },
+    "/payment-links": {
+      "get": {
+        "summary": "Razorpay payment links",
+        "tags": [
+          "Billing"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getPaymentLinks"
+      }
+    },
+    "/payment-links/{id}/cancel": {
+      "post": {
+        "summary": "Cancel a Razorpay payment link",
+        "tags": [
+          "Billing"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payment link id"
+          }
+        ],
+        "operationId": "postPaymentLinksIdCancel"
+      }
+    },
+    "/subscriptions": {
+      "get": {
+        "summary": "Razorpay plans and subscriptions",
+        "tags": [
+          "Billing"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getSubscriptions"
+      }
+    },
+    "/subscriptions/{id}/cancel": {
+      "post": {
+        "summary": "Cancel a Razorpay subscription",
+        "tags": [
+          "Billing"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Subscription id"
+          }
+        ],
+        "operationId": "postSubscriptionsIdCancel"
+      }
+    },
+    "/settlements": {
+      "get": {
+        "summary": "Settlements (payouts)",
+        "tags": [
+          "Settlements"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getSettlements"
+      }
+    },
+    "/reports/settlements": {
+      "get": {
+        "summary": "Settlement report per gateway",
+        "tags": [
+          "Settlements"
+        ],
+        "responses": {
+          "200": {
+            "description": "Rows and per-gateway totals, or CSV",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "totals": {
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "gateway",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "razorpay",
+                "phonepe",
+                "cashfree",
+                "payu",
+                "paytm",
+                "ccavenue",
+                "easebuzz",
+                "instamojo",
+                "juspay",
+                "pinelabs",
+                "zaakpay",
+                "billdesk",
+                "airpay",
+                "stripe",
+                "paypal"
+              ]
+            },
+            "description": "Gateway id"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Unix seconds or ISO date"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Unix seconds or ISO date"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            },
+            "description": "json (default) or csv"
+          }
+        ],
+        "operationId": "getReportsSettlements"
+      }
+    },
+    "/gateways": {
+      "get": {
+        "summary": "Emulated gateways with base path and outage status",
+        "tags": [
+          "Gateways"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getGateways"
+      }
+    },
+    "/gateways/{id}/outage": {
+      "put": {
+        "summary": "Take a gateway down or degrade it",
+        "tags": [
+          "Gateways"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "description": "degraded: half of API calls fail with 5xx and the rest wait 2 s; down: every API call and pay page answers 503.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Gateway id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "up",
+                      "degraded",
+                      "down"
+                    ]
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "putGatewaysIdOutage"
+      }
+    },
+    "/chaos/presets": {
+      "get": {
+        "summary": "Chaos presets",
+        "tags": [
+          "Chaos"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getChaosPresets"
+      }
+    },
+    "/simulator": {
+      "get": {
+        "summary": "Simulator odds",
+        "tags": [
+          "Simulator"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getSimulator"
+      },
+      "put": {
+        "summary": "Set simulator odds (null turns the simulator off)",
+        "tags": [
+          "Simulator"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "odds": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "success": {
+                        "type": "number"
+                      },
+                      "pending": {
+                        "type": "number"
+                      },
+                      "failure": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "odds"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "putSimulator"
+      }
+    },
+    "/webhooks/deliveries": {
+      "get": {
+        "summary": "Webhook deliveries",
+        "tags": [
+          "Webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getWebhooksDeliveries"
+      }
+    },
+    "/webhooks/deliveries/{id}/replay": {
+      "post": {
+        "summary": "Replay a delivery",
+        "tags": [
+          "Webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Delivery id"
+          }
+        ],
+        "operationId": "postWebhooksDeliveriesIdReplay"
+      }
+    },
+    "/webhooks/deliveries/{id}/replay-unsigned": {
+      "post": {
+        "summary": "Replay a delivery without its signature",
+        "tags": [
+          "Webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Delivery id"
+          }
+        ],
+        "operationId": "postWebhooksDeliveriesIdReplayUnsigned"
+      }
+    },
+    "/webhooks/deliveries/{id}/send-twice": {
+      "post": {
+        "summary": "Send a delivery twice (duplicate)",
+        "tags": [
+          "Webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Delivery id"
+          }
+        ],
+        "operationId": "postWebhooksDeliveriesIdSendTwice"
+      }
+    },
+    "/webhooks/targets": {
+      "get": {
+        "summary": "Webhook targets and event names per gateway",
+        "tags": [
+          "Webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getWebhooksTargets"
+      },
+      "put": {
+        "summary": "Replace webhook targets",
+        "tags": [
+          "Webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "secret": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "events": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "gateway": {
+                      "type": "string",
+                      "enum": [
+                        "razorpay",
+                        "phonepe",
+                        "cashfree",
+                        "payu",
+                        "paytm",
+                        "ccavenue",
+                        "easebuzz",
+                        "instamojo",
+                        "juspay",
+                        "pinelabs",
+                        "zaakpay",
+                        "billdesk",
+                        "airpay",
+                        "stripe",
+                        "paypal"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "secret"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "putWebhooksTargets"
+      }
+    },
+    "/webhooks/faults": {
+      "get": {
+        "summary": "Webhook delivery faults",
+        "tags": [
+          "Webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getWebhooksFaults"
+      },
+      "put": {
+        "summary": "Set webhook delivery faults",
+        "tags": [
+          "Webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "duplicateRate": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "outOfOrderRate": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "delayMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 600000
+                  },
+                  "unsignedRate": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "putWebhooksFaults"
+      }
+    },
+    "/api-faults": {
+      "get": {
+        "summary": "Global API faults",
+        "tags": [
+          "Chaos"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getApiFaults"
+      },
+      "put": {
+        "summary": "Set global API faults",
+        "tags": [
+          "Chaos"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "rateLimitRate": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "serverErrorRate": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "resetRate": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "delayMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 60000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "putApiFaults"
+      }
+    },
+    "/time": {
+      "get": {
+        "summary": "Engine clock",
+        "tags": [
+          "Time"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getTime"
+      }
+    },
+    "/time/advance": {
+      "post": {
+        "summary": "Time travel: move the engine clock forward",
+        "tags": [
+          "Time"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "duration": {
+                    "type": "string",
+                    "examples": [
+                      "2d",
+                      "90m",
+                      "1h30m"
+                    ]
+                  }
+                },
+                "required": [
+                  "duration"
+                ]
+              }
+            }
+          }
+        },
+        "operationId": "postTimeAdvance"
+      }
+    },
+    "/reset": {
+      "post": {
+        "summary": "Wipe all state",
+        "tags": [
+          "Time"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "postReset"
+      }
+    },
+    "/scenarios": {
+      "get": {
+        "summary": "Scenario gallery",
+        "tags": [
+          "Scenarios"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "operationId": "getScenarios"
+      }
+    },
+    "/scenarios/run": {
+      "post": {
+        "summary": "Run a scenario",
+        "tags": [
+          "Scenarios"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "operationId": "postScenariosRun"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Session token printed by sandpay start"
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Invalid request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Unauthenticated": {
+        "description": "Missing or wrong session token",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Session",
+      "description": "Dashboard session"
+    },
+    {
+      "name": "Events",
+      "description": "The engine's event log"
+    },
+    {
+      "name": "Orders",
+      "description": "Orders across all gateways"
+    },
+    {
+      "name": "Chaos",
+      "description": "Fault injection for orders and APIs"
+    },
+    {
+      "name": "Payments",
+      "description": "Payments across all gateways, and the bank's side of them"
+    },
+    {
+      "name": "Disputes",
+      "description": "Chargebacks"
+    },
+    {
+      "name": "Refunds",
+      "description": "Refund processing"
+    },
+    {
+      "name": "Billing",
+      "description": "Razorpay customers, links and subscriptions"
+    },
+    {
+      "name": "Settlements",
+      "description": "Payouts and settlement reports"
+    },
+    {
+      "name": "Gateways",
+      "description": "Emulated gateways and outage mode"
+    },
+    {
+      "name": "Simulator",
+      "description": "Outcome odds for the pay pages"
+    },
+    {
+      "name": "Webhooks",
+      "description": "Webhook targets, deliveries and faults"
+    },
+    {
+      "name": "Time",
+      "description": "Time travel and reset"
+    },
+    {
+      "name": "Scenarios",
+      "description": "The scenario gallery"
+    }
+  ]
+}
