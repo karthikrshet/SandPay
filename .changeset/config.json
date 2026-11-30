@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/@changesets/config@3.1.1/schema.json",
-  "changelog": ["@changesets/changelog-github", { "repo": "karthikrshet/sandpay" }],
+  "changelog": ["@changesets/changelog-github", { "repo": "karthikrshet/SandPay" }],
   "commit": false,
   "fixed": [["sandpay", "@sandpay/shim-node"]],
   "access": "public",
