@@ -73,6 +73,12 @@ importers:
         specifier: workspace:*
         version: link:../../packages/server
 
+  examples/failover:
+    devDependencies:
+      '@sandpay/server':
+        specifier: workspace:*
+        version: link:../../packages/server
+
   examples/multi-gateway:
     dependencies:
       paytmchecksum:

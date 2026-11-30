@@ -1,0 +1,14 @@
+{
+  "name": "sandpay-example-failover",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Smart routing with failover: try Cashfree, fall back to PhonePe, then Razorpay, with retries, timeouts and a circuit breaker. Tested against SandPay's outage mode and chaos.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "cd ../.. && vitest run examples/failover"
+  },
+  "devDependencies": {
+    "@sandpay/server": "workspace:*"
+  }
+}
