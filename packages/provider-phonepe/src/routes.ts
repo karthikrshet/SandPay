@@ -3,13 +3,14 @@
 // identity-manager path the production SDK uses for tokens).
 import formbody from '@fastify/formbody';
 import type { Engine, Order } from '@sandpay/core';
-import { applyStatusChaos, installApiFaults, isSafeRedirectUrl, type GatewayCredential } from '@sandpay/gateway-kit';
+import { applyStatusChaos, installApiFaults, isSafeRedirectUrl, type GatewayCredential, type OutcomeOdds } from '@sandpay/gateway-kit';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { checkClient, type TokenStore } from './auth.ts';
 import { badRequest, gatewayTimeout, internalError, orderNotFound, refundNotFound, routeNotFound, toPhonePeError, tooManyRequests, unauthorized, type PhonePeError } from './errors.ts';
 import { toOrderId } from './ids.ts';
 import { firstIssue, payRequest, refundRequest, tokenForm } from './schemas.ts';
 import { DEFAULT_EXPIRE_AFTER, expireAtMs, serializeOrderStatus, serializeRefundStatus } from './serializers.ts';
+import { phonepeSubscriptionRoutes } from './subscriptions.ts';
 
 export const API_PREFIXES = ['/apis/pg-sandbox', '/apis/pg'] as const;
 export const TOKEN_PREFIXES = ['/apis/pg-sandbox', '/apis/identity-manager'] as const;
@@ -22,6 +23,7 @@ export interface PhonePeRouteOptions {
   publicUrl: () => string;
   faults: Parameters<typeof installApiFaults>[1]['faults'];
   random: { next(): number };
+  odds?: () => OutcomeOdds | null;
 }
 
 const send = (reply: FastifyReply, error: PhonePeError) => reply.code(error.status).send(error.toJSON());
@@ -127,6 +129,8 @@ export async function phonepeRoutes(app: FastifyInstance, options: PhonePeRouteO
           const payment = engine.getPayment(refund.paymentId);
           return serializeRefundStatus(refund, engine.getOrder(payment.orderId ?? ''), payment);
         });
+
+        phonepeSubscriptionRoutes(scope, { engine, publicUrl: options.publicUrl, random: options.random, ...(options.odds && { odds: options.odds }) });
         done();
       },
       { prefix },
