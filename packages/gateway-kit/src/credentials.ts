@@ -22,6 +22,7 @@ export const DEMO_CREDENTIALS = {
   payu: { id: 'sp_test_key', secret: 'sp_test_salt' },
   paytm: { id: 'SANDPAYTEST0000001', secret: 'SandPayPaytmKey1', extra: { website: 'WEBSTAGING' } },
   easebuzz: { id: 'SANDPAYTESTKEY', secret: 'SANDPAYTESTSALT' },
+  instamojo: { id: 'test_sandpay_client', secret: 'test_sandpay_secret', extra: { salt: 'sandpay_instamojo_salt' } },
   ccavenue: { id: 'AVSP00SANDPAYTEST', secret: 'SANDPAYCCAVENUEWORKINGKEY0000001', extra: { merchantId: 'SANDPAYTEST1' } },
 } as const satisfies Partial<Record<CredentialGateway, GatewayCredential>>;
 
@@ -30,6 +31,7 @@ const TEST_RULES: Readonly<Partial<Record<CredentialGateway, { test: (c: Gateway
   phonepe: { test: (c) => /TEST|SANDBOX|UAT/i.test(c.id), hint: 'PhonePe client ids must contain TEST, SANDBOX or UAT' },
   cashfree: { test: (c) => c.id.startsWith('TEST') && !c.secret.includes('_prod_'), hint: 'Cashfree app ids must start with TEST and secrets must not be _prod_ keys' },
   payu: { test: (c) => !/^prod/i.test(c.id), hint: 'PayU keys must not start with prod' },
+  instamojo: { test: (c) => c.id.startsWith('test_'), hint: 'Instamojo test client ids start with test_' },
   easebuzz: { test: (c) => /TEST/i.test(c.id), hint: 'Easebuzz test keys must contain TEST' },
   ccavenue: { test: (c) => /TEST/i.test(c.id), hint: 'CCAvenue access codes must contain TEST' },
   paytm: { test: (c) => /TEST|STAG/i.test(c.id) && Buffer.byteLength(c.secret) === 16, hint: 'Paytm MIDs must contain TEST or STAG, and merchant keys are 16 bytes (AES-128)' },
