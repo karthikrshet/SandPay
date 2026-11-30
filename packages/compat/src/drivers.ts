@@ -14,6 +14,8 @@ export type CompatOutcome = 'success' | 'insufficient_funds' | 'pending';
 
 export interface Driver {
   gateway: GatewayId;
+  /** The gateway's own reference for an order when it is not the merchant's ref (Instamojo's request id). */
+  reference?(ref: string): string;
   createOrder(ref: string, amount: Paise): Promise<void>;
   pay(ref: string, outcome: CompatOutcome, method: PaymentMethod): Promise<void>;
   status(ref: string): Promise<NormalState>;
@@ -254,6 +256,45 @@ export function easebuzzDriver(base: string): Driver {
   };
 }
 
+export function instamojoDriver(base: string): Driver {
+  const demo = DEMO_CREDENTIALS.instamojo;
+  const requests = new Map<string, string>();
+  const refunds = new Map<string, string>();
+  let token: string | null = null;
+  const auth = async () => {
+    token ??= expectOk(await request(`${base}/oauth2/token/`, { form: { grant_type: 'client_credentials', client_id: demo.id, client_secret: demo.secret } }), 'token').json<{ access_token: string }>().access_token;
+    return { authorization: `Bearer ${token}` };
+  };
+  const fetchRequest = async (ref: string) => expectOk(await request(`${base}/v2/payment_requests/${requests.get(ref) ?? ''}/`, { headers: await auth() }), 'request').json<{ status: string; payments: string[] }>();
+  const lastPayment = async (ref: string) => {
+    const uri = (await fetchRequest(ref)).payments[0];
+    return uri ? expectOk(await request(uri.replace(/^https?:\/\/[^/]+/, base), { headers: await auth() }), 'payment').json<{ id: string; status: boolean; failure: object | null }>() : null;
+  };
+  return {
+    gateway: 'instamojo',
+    reference: (ref) => requests.get(ref) ?? ref,
+    async createOrder(ref, amount) {
+      const body = expectOk(await request(`${base}/v2/payment_requests/`, { headers: await auth(), json: { amount: paiseToRupeeString(amount), purpose: ref.slice(0, 30), buyer_name: 'Compat', email: 'compat@example.com' } }), 'create request').json<{ id: string }>();
+      requests.set(ref, body.id);
+    },
+    pay: (ref, outcome, method) => payHosted(base, `/_sandpay/pay/instamojo/${requests.get(ref) ?? ''}`, outcome, method),
+    async status(ref) {
+      if ((await fetchRequest(ref)).status === 'Completed') return 'paid';
+      const payment = await lastPayment(ref);
+      if (!payment) return 'created';
+      return payment.failure ? 'failed' : payment.status ? 'paid' : 'pending';
+    },
+    async refund(ref, refundRef, amount) {
+      const payment = await lastPayment(ref);
+      const body = expectOk(await request(`${base}/v2/payments/${payment?.id ?? ''}/refund/`, { headers: await auth(), json: { transaction_id: refundRef, type: 'QFL', body: 'compat', refund_amount: paiseToRupeeString(amount) } }), 'refund').json<{ refund: { id: string } }>();
+      refunds.set(refundRef, body.refund.id);
+    },
+    async refundStatus(_ref, refundRef) {
+      return normalizeRefund(expectOk(await request(`${base}/v2/refunds/${refunds.get(refundRef) ?? ''}/`, { headers: await auth() }), 'refund status').json<{ status: string }>().status);
+    },
+  };
+}
+
 export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   razorpay: razorpayDriver,
   phonepe: phonepeDriver,
@@ -262,4 +303,5 @@ export const DRIVERS: Partial<Record<GatewayId, (base: string) => Driver>> = {
   paytm: paytmDriver,
   ccavenue: ccavenueDriver,
   easebuzz: easebuzzDriver,
+  instamojo: instamojoDriver,
 };

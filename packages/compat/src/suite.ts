@@ -88,7 +88,7 @@ export const SCENARIOS: readonly Scenario[] = [
       await driver.createOrder(ref, 49_900);
       await driver.pay(ref, 'pending', 'upi');
       await expectState(driver, ref, 'pending', trace);
-      await hooks.resolvePending(driver.gateway, ref);
+      await hooks.resolvePending(driver.gateway, driver.reference?.(ref) ?? ref);
       await expectState(driver, ref, 'paid', trace);
       return trace;
     },
