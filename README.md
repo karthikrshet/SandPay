@@ -5,10 +5,15 @@ PhonePe, Cashfree, PayU, Paytm, CCAvenue, Easebuzz, Instamojo, Juspay, Pine Labs
 BillDesk, Airpay, Stripe and PayPal integrations offline: no keys, no ngrok, every payment
 method and every failure mode one click away.
 
-[![CI](https://github.com/karthikrshet/sandpay/actions/workflows/ci.yml/badge.svg)](https://github.com/karthikrshet/sandpay/actions/workflows/ci.yml)
+[![CI](https://github.com/karthikrshet/SandPay/actions/workflows/ci.yml/badge.svg)](https://github.com/karthikrshet/SandPay/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/karthikrshet/SandPay)](https://github.com/karthikrshet/SandPay/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-<img src="docs/assets/hosted-checkout.png" alt="SandPay's hosted checkout for the Cashfree emulator: navy order summary, payment method tabs, a UPI QR code and test outcome buttons" width="760">
+<img src="docs/assets/walkthrough.gif" alt="Walkthrough: a coding agent starts SandPay, creates a Cashfree order, pays it on the hosted checkout, sees the signed webhook on the dashboard, takes Cashfree down so the router fails over to PhonePe, and runs the compatibility suite: 75 of 75 checks pass across 15 gateways" width="880">
+
+<sub>A coding agent tests a Cashfree checkout end to end: payment, webhook, an outage with
+failover, and the 15-gateway compatibility suite. Every frame is a real SandPay screen or
+real command output (recorded by [`scripts/record-walkthrough.js`](scripts/record-walkthrough.js)).</sub>
 
 ## What is SandPay?
 
@@ -42,9 +47,23 @@ CI with no secrets.
 
 ## Quickstart
 
+Install the CLI from the [latest release](https://github.com/karthikrshet/SandPay/releases)
+(Node 22+) and start it:
+
 ```bash
-npx sandpay --webhook http://127.0.0.1:3000/webhooks
+npm install -g https://github.com/karthikrshet/SandPay/releases/download/v0.1.0/sandpay-0.1.0.tgz
+sandpay --webhook http://127.0.0.1:3000/webhooks
 ```
+
+Or run it from a clone:
+
+```bash
+git clone https://github.com/karthikrshet/SandPay.git && cd SandPay
+pnpm install && pnpm build
+pnpm sandpay start --webhook http://127.0.0.1:3000/webhooks
+```
+
+The npm package (`npx sandpay`) is not published yet.
 
 The banner prints every gateway's base URL, the demo credentials and a dashboard link.
 Demo credentials are public on purpose; they only work against SandPay:
@@ -159,7 +178,9 @@ Run `sandpay help` for all of them.
 ## In CI
 
 ```yaml
-- uses: karthikrshet/sandpay/action@main
+- uses: karthikrshet/SandPay/action@main
+  with:
+    package: https://github.com/karthikrshet/SandPay/releases/download/v0.1.0/sandpay-0.1.0.tgz
 - run: npm test   # your tests talk to http://127.0.0.1:4010
 ```
 
