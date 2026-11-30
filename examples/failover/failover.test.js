@@ -72,10 +72,13 @@ test('opens the circuit after repeated failures and closes it after the cooldown
   assert.equal(r.breakerState('cashfree'), 'closed');
 });
 
-test('a degraded gateway either succeeds on retry or fails over, but the payment goes through', async () => {
+test('a degraded gateway (5xx and 2 s latency) times out or errors, and the payment fails over', async () => {
   sandpay.setOutage('cashfree', 'degraded');
-  const r = router({ retries: 3, timeoutMs: 5000 });
-  for (let i = 0; i < 4; i += 1) assert.ok(['cashfree', 'phonepe'].includes((await r.createPayment(payment())).gateway));
+  const r = router({ retries: 1, timeoutMs: 400 });
+  const started = Date.now();
+  for (let i = 0; i < 2; i += 1) assert.equal((await r.createPayment(payment())).gateway, 'phonepe');
+  assert.ok(r.events.some((e) => e.type === 'retry' && /timed out|HTTP 5|Internal|unavailable/i.test(e.error)));
+  assert.ok(Date.now() - started < 5_000);
 });
 
 test('a 4xx is our bug: it stops instead of failing over', async () => {
