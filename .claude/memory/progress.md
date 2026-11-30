@@ -30,4 +30,5 @@
 - Examples for PhonePe, Cashfree, PayU and Paytm in Express and FastAPI.
 
 ## Blockers
-- None.
+- 2026-11-30 · Release workflow fails: "GitHub Actions is not permitted to create or approve pull requests" (repo setting; needs the maintainer).
+- 2026-11-30 · Docs deploy fails: GitHub Pages is not enabled for karthikrshet/SandPay (repo setting; needs the maintainer).
