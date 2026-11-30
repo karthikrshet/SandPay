@@ -22,6 +22,7 @@
     "@sandpay/provider-paytm": "workspace:*",
     "@sandpay/provider-payu": "workspace:*",
     "@sandpay/provider-phonepe": "workspace:*",
+    "@sandpay/provider-pinelabs": "workspace:*",
     "@sandpay/provider-razorpay": "workspace:*",
     "@sandpay/scenarios": "workspace:*",
     "@sandpay/webhooks": "workspace:*",

@@ -10,6 +10,7 @@ import { juspayProvider } from '@sandpay/provider-juspay';
 import { paytmProvider } from '@sandpay/provider-paytm';
 import { payuProvider } from '@sandpay/provider-payu';
 import { phonepeProvider } from '@sandpay/provider-phonepe';
+import { pinelabsProvider } from '@sandpay/provider-pinelabs';
 import { razorpayProvider } from '@sandpay/provider-razorpay';
 import type { FastifyInstance } from 'fastify';
 import type { SandPayConfig } from './config.ts';
@@ -23,6 +24,7 @@ export const GATEWAY_BASE_PATHS: Partial<Record<GatewayId, string>> = {
   cashfree: '/pg',
   payu: '/_payment',
   paytm: '/theia/api/v1',
+  pinelabs: '/api',
   juspay: '/juspay',
   instamojo: '/v2',
   easebuzz: '/payment/initiateLink',
@@ -54,6 +56,7 @@ function providerFactories(
     cashfree: () => cashfreeProvider({ ...common, ...credentials('cashfree') }),
     payu: () => payuProvider({ ...common, ...credentials('payu') }),
     paytm: () => paytmProvider({ ...common, ...credentials('paytm') }),
+    pinelabs: () => pinelabsProvider({ ...common, ...credentials('pinelabs') }),
     juspay: () => juspayProvider({ ...common, ...credentials('juspay') }),
     instamojo: () => instamojoProvider({ ...common, ...credentials('instamojo') }),
     easebuzz: () => easebuzzProvider({ ...common, ...credentials('easebuzz') }),
