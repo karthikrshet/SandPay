@@ -2,7 +2,7 @@
 import { isTestKeyId, type ApiKey } from '@sandpay/provider-razorpay';
 import { AVAILABLE_GATEWAYS } from './gateways.ts';
 import { GATEWAYS, isGatewayId, type ApiFaults, type GatewayId } from '@sandpay/core';
-import { assertTestCredential, validateOdds, type GatewayCredential, type OutcomeOdds } from '@sandpay/gateway-kit';
+import { assertTestCredential, isOutageMode, validateOdds, type OutageMode, type GatewayCredential, type OutcomeOdds } from '@sandpay/gateway-kit';
 import { BlockedTargetError, validateTargetUrl, type FaultConfig } from '@sandpay/webhooks';
 
 export interface WebhookConfig {
@@ -56,6 +56,8 @@ export interface SandPayConfig {
   odds: OutcomeOdds | null;
   /** Shown on hosted pay pages. */
   merchantName: string;
+  /** Gateways that start degraded or down (outage mode). */
+  outages: Partial<Record<GatewayId, OutageMode>>;
 }
 
 export const DEFAULT_CONFIG: SandPayConfig = {
@@ -79,6 +81,7 @@ export const DEFAULT_CONFIG: SandPayConfig = {
   credentials: {},
   odds: null,
   merchantName: 'SandPay Demo Store',
+  outages: {},
 };
 
 export class ConfigError extends Error {
@@ -129,6 +132,10 @@ export function resolveConfig(overrides: Partial<SandPayConfig> = {}): SandPayCo
         throw new ConfigError(error instanceof Error ? error.message : String(error));
       }
     }
+  }
+  for (const [gateway, mode] of Object.entries(config.outages)) {
+    if (!isGatewayId(gateway)) throw new ConfigError(`outage for unknown gateway "${gateway}"`);
+    if (!isOutageMode(mode)) throw new ConfigError(`outage mode for ${gateway} must be up, degraded or down`);
   }
   for (const webhook of config.webhooks) {
     if (webhook.gateway !== undefined && !isGatewayId(webhook.gateway)) throw new ConfigError(`webhook ${webhook.url} has an unknown gateway`);
