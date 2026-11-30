@@ -26,6 +26,8 @@ export const DEMO_CREDENTIALS = {
   zaakpay: { id: 'sandpaytestmerchant0000000000001', secret: 'sandpay_zaakpay_secret_key' },
   billdesk: { id: 'SANDPAYUAT', secret: 'sandpay_billdesk_hmac_secret', extra: { clientId: 'sandpayuat' } },
   airpay: { id: 'SANDPAYTEST', secret: 'sandpay_airpay_secret', extra: { username: 'sandpayuser', password: 'sandpaypass' } },
+  // Underscores keep this obviously fake key from looking like a real Stripe secret.
+  stripe: { id: 'sk_test_sandpay_demo_key', secret: 'whsec_sandpay_demo' },
   juspay: { id: 'SANDPAYTESTAPIKEY', secret: 'sandpay_response_key', extra: { merchantId: 'sandpay_test' } },
   instamojo: { id: 'test_sandpay_client', secret: 'test_sandpay_secret', extra: { salt: 'sandpay_instamojo_salt' } },
   ccavenue: { id: 'AVSP00SANDPAYTEST', secret: 'SANDPAYCCAVENUEWORKINGKEY0000001', extra: { merchantId: 'SANDPAYTEST1' } },
@@ -40,6 +42,7 @@ const TEST_RULES: Readonly<Partial<Record<CredentialGateway, { test: (c: Gateway
   zaakpay: { test: (c) => /test/i.test(c.id), hint: 'Zaakpay staging merchant identifiers must contain test' },
   billdesk: { test: (c) => /uat|test/i.test(c.id), hint: 'BillDesk UAT merchant ids must contain UAT or TEST' },
   airpay: { test: (c) => /test/i.test(c.id), hint: 'Airpay sandbox merchant ids must contain TEST' },
+  stripe: { test: (c) => /^(sk|rk)_test_/.test(c.id), hint: 'Stripe keys must be sk_test_ or rk_test_ keys; live keys are refused' },
   juspay: { test: (c) => /test/i.test(c.id) || /test/i.test(c.extra?.merchantId ?? ''), hint: 'Juspay API keys or merchant ids must contain test' },
   instamojo: { test: (c) => c.id.startsWith('test_'), hint: 'Instamojo test client ids start with test_' },
   easebuzz: { test: (c) => /TEST/i.test(c.id), hint: 'Easebuzz test keys must contain TEST' },
