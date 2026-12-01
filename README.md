@@ -1,4 +1,4 @@
-# SandPay
+# 🐞SandPay
 
 **Every Indian payment gateway — plus Stripe and PayPal — on localhost.** Test Razorpay,
 PhonePe, Cashfree, PayU, Paytm, CCAvenue, Easebuzz, Instamojo, Juspay, Pine Labs, Zaakpay,
