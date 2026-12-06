@@ -75,3 +75,22 @@ SANDPAY_URL=http://127.0.0.1:4010 uvicorn payu:app --port 8000           # termi
 - Webhooks carry the same reverse hash and are de-duplicated.
 - Form posts are parsed from the raw body with `urllib.parse`, so `python-multipart` is not
   needed.
+
+## Paytm
+
+`paytm.py` is the Paytm payment-page shop from the Express example, in Python. It uses
+Paytm's official `paytmchecksum` library (which needs `pycryptodome`, listed explicitly
+because the library does not declare it).
+
+```bash
+pnpm -w sandpay -g paytm \
+  --webhook http://127.0.0.1:8000/webhooks/paytm --webhook-gateway paytm   # terminal 1
+SANDPAY_URL=http://127.0.0.1:4010 uvicorn paytm:app --port 8000            # terminal 2
+```
+
+- The server sets the amount and signs `initiateTransaction`. The signature covers the
+  exact compact JSON that is sent (`separators=(",", ":")`).
+- The `callbackUrl` POST is trusted only if `CHECKSUMHASH` verifies and the amount matches,
+  and then only after the signed order status API: `TXN_SUCCESS` is paid, `PENDING` stays
+  open.
+- Webhooks carry the same signed fields and are de-duplicated.
