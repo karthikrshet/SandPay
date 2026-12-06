@@ -66,3 +66,28 @@ What it shows:
 Against SandPay the shop redirects straight to the payment page. Unset `SANDPAY_URL` and set
 `CASHFREE_CLIENT_ID` / `CASHFREE_CLIENT_SECRET` to use Cashfree's sandbox, where the page
 opens through the Cashfree JS SDK instead.
+
+## PayU
+
+`payu.js` is the same shop on PayU's hosted checkout (`_payment`).
+
+```bash
+pnpm -w sandpay -g payu \
+  --webhook http://127.0.0.1:3000/webhooks/payu --webhook-gateway payu   # terminal 1
+SANDPAY_URL=http://127.0.0.1:4010 pnpm start:payu                       # terminal 2
+```
+
+What it shows:
+
+- The server sets the amount and signs the request,
+  `sha512(key|txnid|amount|productinfo|firstname|email|udf1..udf5||||||SALT)`; the browser
+  only auto-posts the signed form.
+- The customer returns as a POST to `surl`/`furl`. The shop checks the reverse hash and
+  that the amount is exactly the string it sent (`499.00`), then confirms with
+  `verify_payment` before marking anything paid. A result edited after signing is refused.
+- Webhooks carry the same fields and reverse hash, so they are verified the same way, and
+  repeats are ignored.
+- The public callback routes are rate-limited (`express-rate-limit`), generously enough
+  for webhook bursts.
+
+Unset `SANDPAY_URL` and set `PAYU_KEY` / `PAYU_SALT` to use PayU's test environment.
