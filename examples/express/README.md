@@ -91,3 +91,27 @@ What it shows:
   for webhook bursts.
 
 Unset `SANDPAY_URL` and set `PAYU_KEY` / `PAYU_SALT` to use PayU's test environment.
+
+## Paytm
+
+`paytm.js` is the same shop on Paytm's payment page (Initiate Transaction and
+`showPaymentPage`).
+
+```bash
+pnpm -w sandpay -g paytm \
+  --webhook http://127.0.0.1:3000/webhooks/paytm --webhook-gateway paytm   # terminal 1
+SANDPAY_URL=http://127.0.0.1:4010 pnpm start:paytm                        # terminal 2
+```
+
+What it shows:
+
+- The server sets the amount and signs `initiateTransaction` with the merchant key; the
+  browser only posts the `txnToken` to `showPaymentPage`.
+- The customer returns as a POST to `callbackUrl`. The shop verifies `CHECKSUMHASH` with
+  the official `paytmchecksum` library and that the amount is the one it asked for, then
+  confirms with the signed order status API: `TXN_SUCCESS` is paid, `PENDING` stays open.
+- Webhooks carry the same signed fields and are verified the same way, and repeats are
+  ignored. The public callback routes are rate-limited.
+
+Unset `SANDPAY_URL` and set `PAYTM_MID` / `PAYTM_MERCHANT_KEY` / `PAYTM_WEBSITE` to use
+Paytm's staging gateway.

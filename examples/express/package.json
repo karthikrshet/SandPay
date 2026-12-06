@@ -8,12 +8,14 @@
     "start": "node --experimental-strip-types --no-warnings server.js",
     "start:phonepe": "node phonepe.js",
     "start:cashfree": "node cashfree.js",
-    "start:payu": "node payu.js"
+    "start:payu": "node payu.js",
+    "start:paytm": "node paytm.js"
   },
   "dependencies": {
     "@sandpay/shim-node": "workspace:*",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
+    "paytmchecksum": "^1.5.1",
     "razorpay": "2.9.8"
   },
   "devDependencies": {
