@@ -42,3 +42,27 @@ What it shows:
 
 Unset `SANDPAY_URL` and set `PHONEPE_CLIENT_ID`, `PHONEPE_CLIENT_SECRET`,
 `PHONEPE_CALLBACK_USER` and `PHONEPE_CALLBACK_PASS` to use PhonePe's UAT sandbox.
+
+## Cashfree
+
+`cashfree.js` is the same shop on Cashfree Payment Gateway (API version 2023-08-01).
+
+```bash
+pnpm -w sandpay -g cashfree \
+  --webhook http://127.0.0.1:3000/webhooks/cashfree --webhook-gateway cashfree \
+  --webhook-secret cfsk_ma_test_sandpay_secret                # terminal 1
+SANDPAY_URL=http://127.0.0.1:4010 pnpm start:cashfree         # terminal 2
+```
+
+What it shows:
+
+- Cashfree takes **rupees** (`order_amount: 499`), set on the server.
+- The return to `order_meta.return_url` carries only the order id. The shop fetches the
+  order and, while it is still `ACTIVE`, its payments: a `FAILED` or `USER_DROPPED`
+  attempt fails the order, anything else stays pending.
+- Webhooks are verified as base64 HMAC-SHA256 of `x-webhook-timestamp` + the raw body with
+  the secret key, in constant time, and repeats are ignored.
+
+Against SandPay the shop redirects straight to the payment page. Unset `SANDPAY_URL` and set
+`CASHFREE_CLIENT_ID` / `CASHFREE_CLIENT_SECRET` to use Cashfree's sandbox, where the page
+opens through the Cashfree JS SDK instead.

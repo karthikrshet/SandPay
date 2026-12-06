@@ -6,7 +6,8 @@
   "description": "Express shop that takes test payments through SandPay. Copy the patterns, not the secrets.",
   "scripts": {
     "start": "node --experimental-strip-types --no-warnings server.js",
-    "start:phonepe": "node phonepe.js"
+    "start:phonepe": "node phonepe.js",
+    "start:cashfree": "node cashfree.js"
   },
   "dependencies": {
     "@sandpay/shim-node": "workspace:*",
