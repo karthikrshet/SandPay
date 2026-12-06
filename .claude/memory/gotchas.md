@@ -40,3 +40,7 @@ Razorpay and SDK quirks found in testing. One dated line each, with where it was
 - 2026-11-30 · Gateway paths can collide with dashboard SPA routes (Juspay GET /orders/:id → 'Method already declared') · prefix the gateway
 - 2026-11-30 · Postman sends unresolved {{vars}} literally and its sandbox already defines `data` · set every variable a request uses in its pre-request script and avoid `data` as a name
 - 2026-11-30 · Test token helpers must refresh after time travel (PhonePe O-Bearer expires) · compare expires_at with engine.now()
+- 2026-12-06 · CodeQL's js/missing-rate-limiting fails a PR on Express routes that check a hash or signature (PayU/Paytm callbacks) · rate-limit public callback routes with express-rate-limit, generously for webhook bursts
+- 2026-12-06 · Paytm checks the signature against compact JSON; Python's json.dumps adds spaces · sign json.dumps(body, separators=(",", ":")) and send that exact string
+- 2026-12-06 · uv pip compile into a new file upgrades every pin · compile in place (-o requirements-ci.txt) to keep existing pins, then restore the two header lines that --no-header drops
+- 2026-12-06 · The Python paytmchecksum library imports Crypto.Cipher.AES without declaring it · list pycryptodome explicitly
