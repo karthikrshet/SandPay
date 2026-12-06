@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node --experimental-strip-types --no-warnings server.js",
     "start:phonepe": "node phonepe.js",
-    "start:cashfree": "node cashfree.js"
+    "start:cashfree": "node cashfree.js",
+    "start:payu": "node payu.js"
   },
   "dependencies": {
     "@sandpay/shim-node": "workspace:*",
