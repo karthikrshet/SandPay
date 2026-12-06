@@ -1,5 +1,8 @@
 # Progress
 
+## Done (2026-12-06)
+- Per-gateway shop examples for PhonePe, Cashfree, PayU and Paytm, in Express (examples/express/<gateway>.js, #1–#4) and FastAPI (examples/fastapi/<gateway>.py, #5–#8). Each confirms the result server-side after the return, verifies webhooks and de-duplicates them, and is tested against a real SandPay; the FastAPI tests run in the existing example-fastapi job on ports 8012–8015.
+
 ## Done (2026-11-30)
 - Ten more gateways: CCAvenue, Easebuzz, Instamojo, Juspay (/juspay), Pine Labs Plural (/api), Zaakpay, BillDesk v1.2 JOSE, Airpay (approximate), Stripe (/stripe/v1 and /v1 by sk_test_ key), PayPal (root + /paypal). Compat: 75/75.
 - Gateway outage mode (up/degraded/down) from CLI, admin API and dashboard.
@@ -30,7 +33,6 @@
 - Record real sandbox traffic per gateway and move endpoints from partial to supported.
 - PhonePe AutoPay and Razorpay-style UPI mandates on the other gateways.
 - Docs site pages per gateway; README demo video.
-- Examples for PhonePe, Cashfree, PayU and Paytm in Express and FastAPI.
 
 ## Blockers
 - 2026-11-30 · Changesets' Version PR needs "Allow GitHub Actions to create pull requests" (repo setting; needs the maintainer). npm publish is now manual-only.
