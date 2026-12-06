@@ -58,3 +58,20 @@ SANDPAY_URL=http://127.0.0.1:4010 uvicorn cashfree:app --port 8000        # term
   `hmac.compare_digest`; repeats are ignored.
 
 Against Cashfree's sandbox the page opens through the Cashfree JS SDK instead.
+
+## PayU
+
+`payu.py` is the PayU hosted-checkout shop from the Express example, in Python.
+
+```bash
+pnpm -w sandpay -g payu \
+  --webhook http://127.0.0.1:8000/webhooks/payu --webhook-gateway payu   # terminal 1
+SANDPAY_URL=http://127.0.0.1:4010 uvicorn payu:app --port 8000           # terminal 2
+```
+
+- The server sets the amount and signs the request hash; the browser only auto-posts it.
+- The `surl`/`furl` POST is trusted only if the reverse hash matches (`hmac.compare_digest`)
+  and the amount is the exact string sent (`499.00`), and then only after `verify_payment`.
+- Webhooks carry the same reverse hash and are de-duplicated.
+- Form posts are parsed from the raw body with `urllib.parse`, so `python-multipart` is not
+  needed.
