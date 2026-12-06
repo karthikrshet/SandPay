@@ -1,3 +1,7 @@
 fastapi>=0.115
 uvicorn>=0.30
 razorpay>=2.0.1
+# paytm.py: Paytm's official checksum library. It imports Crypto.Cipher.AES without
+# declaring pycryptodome, so that is listed here.
+paytmchecksum>=1.7.0
+pycryptodome>=3.20
