@@ -87,5 +87,7 @@ What it shows:
   `verify_payment` before marking anything paid. A result edited after signing is refused.
 - Webhooks carry the same fields and reverse hash, so they are verified the same way, and
   repeats are ignored.
+- The public callback routes are rate-limited (`express-rate-limit`), generously enough
+  for webhook bursts.
 
 Unset `SANDPAY_URL` and set `PAYU_KEY` / `PAYU_SALT` to use PayU's test environment.

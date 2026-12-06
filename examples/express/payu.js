@@ -5,12 +5,15 @@
 //   2. the customer comes back as a POST to surl or furl with a reverse hash. Check that
 //      hash, and keep the exact amount string you sent ("499.00") to compare against;
 //   3. confirm with the verify_payment API before shipping anything;
-//   4. webhooks carry the same fields and reverse hash, so they are verified the same way.
+//   4. webhooks carry the same fields and reverse hash, so they are verified the same way;
+//   5. rate-limit the public callback routes: anyone can POST to them, and each request
+//      costs a SHA-512 and a call to PayU.
 //
 // With SANDPAY_URL set, everything talks to SandPay; unset, to PayU's test environment.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 
 const AMOUNT = '499.00';
 
@@ -58,6 +61,9 @@ export function createPayuShop(env = process.env) {
 
   const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title></head><body>${body}</body></html>`;
 
+  // Generous enough for webhook bursts, which arrive from a few gateway IPs.
+  const callbackLimit = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false });
+
   const app = express();
 
   app.get('/', (_req, res) => {
@@ -77,7 +83,7 @@ export function createPayuShop(env = process.env) {
   });
 
   // surl and furl: the browser posts the result here. Trust the hash, then ask PayU.
-  app.post('/payu/return', express.urlencoded({ extended: false }), async (req, res, next) => {
+  app.post('/payu/return', callbackLimit, express.urlencoded({ extended: false }), async (req, res, next) => {
     try {
       const fields = req.body ?? {};
       if (!orders.has(fields.txnid) || !verifyResponse(fields)) return res.status(400).type('html').send(page('Payment', '<p role="status">We could not verify this payment.</p>'));
@@ -90,7 +96,7 @@ export function createPayuShop(env = process.env) {
     }
   });
 
-  app.post('/webhooks/payu', express.urlencoded({ extended: false }), (req, res) => {
+  app.post('/webhooks/payu', callbackLimit, express.urlencoded({ extended: false }), (req, res) => {
     const fields = req.body ?? {};
     if (!verifyResponse(fields)) return res.status(401).send('bad hash');
     const eventKey = `${fields.mihpayid}:${fields.status}`;

@@ -86,4 +86,13 @@ describe('PayU example shop', () => {
     const response = await post(`${env.shopUrl}/webhooks/payu`, { key: 'sp_test_key', txnid: 'x', amount: '499.00', status: 'success', hash: '0'.repeat(128) });
     expect(response.status).toBe(401);
   });
+
+  it('rate-limits the public callback routes', async () => {
+    const env = await start();
+    const forged = { key: 'sp_test_key', txnid: 'x', amount: '499.00', status: 'success', hash: '0'.repeat(128) };
+    const codes = [];
+    for (let i = 0; i < 121; i++) codes.push((await post(`${env.shopUrl}/webhooks/payu`, forged)).status);
+    expect(codes.slice(0, 120).every((c) => c === 401)).toBe(true);
+    expect(codes[120]).toBe(429);
+  });
 });
