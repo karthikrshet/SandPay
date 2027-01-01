@@ -3,7 +3,7 @@
 import { GATEWAY_LABELS, gatewayOf, isGatewayId, parseDuration, type AnyEvent, type ApiFaults, type Engine, type GatewayId, type Order, type Payment } from '@sandpay/core';
 import { CHAOS_META_KEY, CHAOS_PRESETS, chaosOf, findOutcome, isChaosPresetId, isOutageMode, validateOdds, type OutageMode, type OutcomeOdds } from '@sandpay/gateway-kit';
 import { toApiError, toWireCustomer, toWireDispute, toWireOrder, toWirePayment, toWirePaymentLink, toWirePlan, toWireRefund, toWireSettlement, toWireSubscription, WEBHOOK_EVENTS } from '@sandpay/provider-razorpay';
-import { BlockedTargetError, validateTargetUrl, type Dispatcher, type FaultConfig, type WebhookTarget } from '@sandpay/webhooks';
+import { BlockedTargetError, validateTargetUrl, type Dispatcher, type WebhookTarget } from '@sandpay/webhooks';
 import type { FastifyPluginCallback, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { checkAdminRequest, type AdminAuth } from './auth.ts';
@@ -311,7 +311,7 @@ export const adminApi: FastifyPluginCallback<AdminApiOptions> = (app, options, d
   });
 
   app.get('/webhooks/faults', (_request, reply) => reply.send(dispatcher.faults()));
-  app.put('/webhooks/faults', (request, reply) => reply.send(dispatcher.setFaults(parse(faultsSchema, request.body) as Partial<FaultConfig>)));
+  app.put('/webhooks/faults', (request, reply) => reply.send(dispatcher.setFaults(parse(faultsSchema, request.body))));
 
   app.get('/api-faults', (_request, reply) => reply.send(options.apiFaults ?? { rateLimitRate: 0, serverErrorRate: 0, delayMs: 0, resetRate: 0 }));
   app.put('/api-faults', (request, reply) => {
