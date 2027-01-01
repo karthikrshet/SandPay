@@ -1,6 +1,7 @@
 name: Docs
 
-# Builds the Starlight site and publishes it to GitHub Pages from main.
+# Builds the Starlight site on every change to the docs, and publishes it once GitHub Pages is on
+# (Settings > Pages > Source: GitHub Actions).
 on:
   push:
     branches: [main]
@@ -34,6 +35,7 @@ jobs:
         with:
           path: docs/site/dist
   deploy:
+    if: github.event.repository.has_pages
     needs: build
     runs-on: ubuntu-latest
     permissions:
